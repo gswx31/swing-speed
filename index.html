@@ -21,7 +21,8 @@ main { max-width: 480px; margin: 0 auto; min-height: 100dvh; display: flex; flex
   padding: calc(12px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom)); }
 header { display: flex; align-items: center; justify-content: space-between; }
 h1 { font-size: 18px; margin: 0; font-weight: 800; letter-spacing: -.02em; }
-#voice { background: none; border: 1px solid var(--line); color: var(--sub); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
+.hbtns { display: flex; gap: 6px; }
+#voice, #height { background: none; border: 1px solid var(--line); color: var(--sub); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
 #sports { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
 #sports::-webkit-scrollbar { display: none; }
 #sports button { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--text);
@@ -78,6 +79,19 @@ h1 { font-size: 18px; margin: 0; font-weight: 800; letter-spacing: -.02em; }
 #checks li.ok b { background: rgba(74, 222, 128, .18); color: #4ade80; }
 #checks li.no b { background: rgba(255, 107, 107, .18); color: #ff6b6b; }
 #slow { align-self: flex-start; border: 1px solid var(--line); background: transparent; color: var(--sub); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
+#hsheet { position: fixed; inset: 0; z-index: 20; display: grid; place-items: end center; background: rgba(0, 0, 0, .6); }
+#hsheet .sheet { width: 100%; max-width: 480px; background: var(--card); border-radius: 20px 20px 0 0; display: flex; flex-direction: column; gap: 14px;
+  padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); }
+#hsheet p { margin: 0; color: var(--sub); font-size: 15px; line-height: 1.5; }
+.hrow { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 700; }
+#hinput { flex: 1; min-width: 0; font: inherit; font-size: 24px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--bg); color: var(--text); user-select: text; -webkit-user-select: text; }
+.hbtn2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hbtn2 button { border: 0; border-radius: 14px; padding: 14px; font-size: 16px; font-weight: 700; }
+#hcancel { background: var(--line); color: var(--text); }
+#gender button { background: transparent; border: 1px solid var(--line); color: var(--sub); }
+#gender button.on { border-color: var(--accent); color: var(--accent); }
+#hsave { background: var(--accent); color: var(--accent-ink); }
 #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
   background: #000c; color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
 #toast.show { opacity: 1; }
@@ -87,7 +101,7 @@ h1 { font-size: 18px; margin: 0; font-weight: 800; letter-spacing: -.02em; }
 <main>
   <header>
     <h1>스윙 속도</h1>
-    <button id="voice">목소리 켬</button>
+    <div class="hbtns"><button id="height">키 설정</button><button id="voice">목소리 켬</button></div>
   </header>
   <div id="modes"><button data-mode="speed" class="on">속도 재기</button><button data-mode="form">자세 교정</button></div>
   <nav id="sports"></nav>
@@ -132,6 +146,14 @@ h1 { font-size: 18px; margin: 0; font-weight: 800; letter-spacing: -.02em; }
     <p id="ftip"></p>
   </div>
 </main>
+<div id="hsheet" hidden>
+  <div class="sheet">
+    <p>키를 알려 주시면 팔 길이를 맞춰서 더 정확하게 재요. 키와 성별은 이 폰에만 저장돼요.</p>
+    <div class="hbtn2" id="gender"><button data-g="m">남성</button><button data-g="f">여성</button></div>
+    <div class="hrow"><input id="hinput" type="number" inputmode="numeric" min="120" max="220"><span>cm</span></div>
+    <div class="hbtn2"><button id="hcancel">건너뛰기</button><button id="hsave">저장</button></div>
+  </div>
+</div>
 <div id="toast"></div>
 <script>
 'use strict';
@@ -139,31 +161,32 @@ h1 { font-size: 18px; margin: 0; font-weight: 800; letter-spacing: -.02em; }
 const platform = () => window.SWING_PLATFORM || {};
 const DEV = new URLSearchParams(location.search).has('dev');
 
-// k: 센서 최고값(°/s 또는 m/s²)에 곱해 km/h로 바꾸는 배율. 정확도보다 재미로 맞춘 값이다.
+// m: 손 속도(m/s)를 그 종목 속도(배트 끝, 공)로 바꾸는 배율. 펀치만 k: 가속도 최고값(m/s²)에 곱해 km/h로 바꾸는 배율.
+// 둘 다 정확도보다 재미로 맞춘 값이다(키 170cm, 반지름 0.75m에서 예전 배율과 같은 숫자가 나오게).
 // plane: 휘두르는 면. 회전축과 중력이 이루는 |cos| 범위다. 1에 가까우면 옆으로 눕혀 휘두르고, 0에 가까우면 위에서 아래로 휘두른다.
 // w: 자세 점수에서 면, 휘두른 각도, 준비 동작이 차지하는 몫.
 const SPORTS = [
-  { id: 'bat', name: '야구 배트', label: '배트 스피드', use: 'rot', k: 0.075,
+  { id: 'bat', name: '야구 배트', label: '배트 스피드', use: 'rot', m: 1.59,
     plane: [0.65, 1], w: [0.45, 0.35, 0.2], planeHint: '옆으로 눕혀서 휘둘러 보세요',
     ref: [116, 'MLB 평균 배트 스피드'], tip: '두 손으로 배트 잡듯 폰을 쥐고 풀스윙',
     tiers: [[45, '번트 대신 거죠?'], [75, '동네 야구 9번 타자'], [100, '사회인 야구 중심 타선 노려 볼 만해요'],
       [125, '메이저리그 평균이랑 비슷해요'], [Infinity, '이 정도면 홈런 타자예요']] },
-  { id: 'pitch', name: '투구', label: '구속', use: 'rot', k: 0.068, cue: '던져 보세요',
+  { id: 'pitch', name: '투구', label: '구속', use: 'rot', m: 1.44, cue: '던져 보세요',
     plane: [0, 0.55], w: [0.3, 0.45, 0.25], planeHint: '위에서 앞으로 내리꽂듯 던져 보세요',
     ref: [151, 'MLB 평균 직구'], tip: '공 대신 폰을 쥐고 던지는 동작만 해요. 놓으면 안 돼요',
     tiers: [[70, '캐치볼 하는 줄 알았어요'], [100, '동네 야구 에이스'], [130, '고교 야구 투수쯤 돼요'],
       [155, '메이저리그 평균 직구급이에요'], [Infinity, '강속구 투수네요. 어깨 괜찮아요?']] },
-  { id: 'golf', name: '골프', label: '헤드 스피드', use: 'rot', k: 0.1, quiet: 450,
+  { id: 'golf', name: '골프', label: '헤드 스피드', use: 'rot', m: 2.12, quiet: 450,
     plane: [0.3, 0.8], w: [0.35, 0.4, 0.25], planeHint: '비스듬히 돌려 보세요',
     ref: [150, '아마추어 남자 평균'], tip: '두 손으로 그립 잡듯 폰을 쥐고 드라이버 스윙',
     tiers: [[70, '퍼터 치신 거죠?'], [110, '이제 막 연습장 등록한 느낌'], [140, '아마추어 평균까지 조금 남았어요'],
       [170, '아마추어 평균은 넘었어요'], [Infinity, '투어 프로급이에요']] },
-  { id: 'tennis', name: '테니스 서브', label: '서브 속도', use: 'rot', k: 0.11, cue: '내리쳐 보세요',
+  { id: 'tennis', name: '테니스 서브', label: '서브 속도', use: 'rot', m: 2.33, cue: '내리쳐 보세요',
     plane: [0, 0.6], w: [0.25, 0.5, 0.25], planeHint: '머리 위에서 내리쳐 보세요',
     ref: [253, '존 이스너 공식 최고 서브'], tip: '한 손으로 라켓 잡듯 쥐고 위에서 내리쳐요',
     tiers: [[80, '네트만 넘어가도 다행이에요'], [130, '동네 테니스장 서브'], [170, '동호회에서 서브 좀 넣는 편'],
       [210, '대회 나가도 되겠어요'], [Infinity, '프로 강서버급이에요']] },
-  { id: 'badminton', name: '배드민턴 스매시', label: '스매시 속도', use: 'rot', k: 0.15, cue: '내리쳐 보세요',
+  { id: 'badminton', name: '배드민턴 스매시', label: '스매시 속도', use: 'rot', m: 3.18, cue: '내리쳐 보세요',
     plane: [0, 0.6], w: [0.2, 0.55, 0.25], planeHint: '머리 위에서 내리쳐 보세요',
     ref: [565, '세계 기록'], tip: '한 손으로 라켓 잡듯 쥐고 손목까지 써서 내리쳐요',
     tiers: [[100, '셔틀콕이 네트를 못 넘겠는데요'], [180, '공원 배드민턴'], [260, '동호회에서 스매시 좀 친다는 소리 들어요'],
@@ -204,6 +227,7 @@ let lastResult = null;
 let challenge = null;
 let wakeLock = null;
 let fakeKind = '';
+let beatBest = false;
 let rate = { n: 0, t: 0, hz: 0 };
 
 // ---------- 소리 ----------
@@ -338,7 +362,7 @@ function onMotion(e) {
 function feed(t, w, lin, gv) {
   const c = CFG[sport.use];
   const ch = sport.use === 'rot' ? w : lin || [Math.max(0, len(gv) - 9.81), 0, 0];
-  const p = { t, w, x: ch[0], y: ch[1], z: ch[2], m: len(ch) };
+  const p = { t, w, a: lin, x: ch[0], y: ch[1], z: ch[2], m: len(ch) };
   if (phase === 'armed') {
     // 가만히 들고 있을 때의 중력 방향을 기억해 두었다가 휘두르는 면을 잰다.
     if (gv && p.m < c.start) gravity = gravity ? gravity.map((v, i) => v * 0.8 + gv[i] * 0.2) : gv.slice();
@@ -389,6 +413,28 @@ function estimatePeak(s, floor) {
     if (ext) { m2 += ext.peak * ext.peak - ext.top * ext.top; sat = true; }
   }
   return { peak: Math.sqrt(m2), raw: s[mi].m, sat };
+}
+
+// 원을 그리며 돌면 바깥으로 쏠리는 가속도 = 회전 속도² × 반지름이라, 가속도와 회전 속도로 반지름을 구한다.
+// 세게 휘두르면 가속도 센서가 8~16g에서 막히니 막히기 전 값만 쓰고, 모자라면 키로 짐작한 팔 길이(키의 0.44배)를 쓴다.
+// 키를 안 넣었으면 평균 키: 성별을 골랐으면 그 성별, 모르면 남성(한국 20~30대 평균 근처).
+const AVG_HEIGHT = { m: 174, f: 161 };
+const myHeight = () => store.get('height', null) || AVG_HEIGHT[store.get('gender', 'm')] || AVG_HEIGHT.m;
+const armLength = () => myHeight() / 100 * 0.44;
+function swingRadius(s) {
+  const rs = [];
+  for (let i = 1; i < s.length; i++) {
+    const p = s[i], q = s[i - 1];
+    if (!p.a || !p.w || !q.w) continue;
+    const w = len(p.w) * Math.PI / 180, a = len(p.a);
+    if (w < 3 || a > 70) continue;
+    const al = (len(p.w) - len(q.w)) * Math.PI / 180 / Math.max(0.005, (p.t - q.t) / 1000);
+    rs.push(a / Math.sqrt(w * w * w * w + al * al));
+  }
+  const arm = armLength();
+  if (rs.length < 3) return { r: arm, src: '키' };
+  rs.sort((x, y) => x - y);
+  return { r: Math.max(0.08, Math.min(1.6, 0.7 * rs[rs.length >> 1] + 0.3 * arm)), src: '측정' };
 }
 
 // ---------- 자세 ----------
@@ -484,8 +530,17 @@ function finish() {
     return;
   }
   const form = sport.use === 'rot' ? formRot(sw) : formAcc(sw);
-  // 자세가 0점이면 0.3배, 100점이면 1.15배. 손목만 까딱하면 크게 깎인다.
-  showResult(Math.round(est.peak * sport.k * (0.3 + 0.85 * form.score)), est, form);
+  let v;
+  if (sport.use === 'rot') {
+    // 손 속도 = 회전 속도 × 회전 반지름. 손목만 까딱하면 반지름이 작게 재져서 속도도 작아진다.
+    // 자세는 0점이면 0.5배, 100점이면 1.1배.
+    est.radius = swingRadius(sw.s);
+    v = est.peak * Math.PI / 180 * est.radius.r * sport.m * 3.6 * (0.5 + 0.6 * form.score);
+  } else {
+    // 펀치: 자세가 0점이면 0.3배, 100점이면 1.15배
+    v = est.peak * sport.k * (0.3 + 0.85 * form.score);
+  }
+  showResult(Math.round(v), est, form);
   rearm(1300);
 }
 
@@ -508,7 +563,8 @@ function showResult(v, est, form) {
   $('compare').textContent = s.ref[1] + ' ' + s.ref[0] + 'km/h의 ' + Math.round(v / s.ref[0] * 100) + '%';
   if (DEV) {
     $('raw').textContent = (fakeKind ? '[' + fakeKind + '] ' : '') + '최고 ' + Math.round(est.raw) + '→' + Math.round(est.peak)
-      + CFG[s.use].unit + (est.sat ? '(막힘 보정)' : '') + ', ' + form.dev + ', ' + rate.hz + 'Hz';
+      + CFG[s.use].unit + (est.sat ? '(막힘 보정)' : '') + ', ' + form.dev
+      + (est.radius ? ', 반지름 ' + est.radius.r.toFixed(2) + 'm(' + est.radius.src + ')' : '') + ', ' + rate.hz + 'Hz';
   }
   const best = store.get('best.' + s.id, null);
   const isBest = best == null || v > best;
@@ -529,7 +585,11 @@ function showResult(v, est, form) {
   status(isBest && best != null ? '최고 기록이에요' : '');
   crack();
   setTimeout(() => beep(isBest ? 1320 : 990, 0.25, 'triangle', 0.15), 90);
-  try { navigator.vibrate && navigator.vibrate(isBest ? [60, 40, 60] : 60); } catch (e) {}
+  const P = platform();
+  if (P.haptic) P.haptic(isBest ? 'success' : 'tap');
+  else try { navigator.vibrate && navigator.vibrate(isBest ? [60, 40, 60] : 60); } catch (e) {}
+  if (P.log) P.log('swing', { sport: s.id });
+  if (isBest && best != null) beatBest = true;
   speak(said);
 }
 
@@ -551,6 +611,7 @@ async function start() {
   $('board').classList.add('live');
   status('잠깐만요');
   try { if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+  if (platform().keepAwake) platform().keepAwake(true);
   // 버튼 누른 손떨림이 스윙으로 잡히지 않게 조금 기다렸다가 받는다.
   setTimeout(() => {
     if (!running) return;
@@ -572,6 +633,10 @@ function stop() {
   status('');
   try { wakeLock && wakeLock.release(); } catch (e) {}
   wakeLock = null;
+  const P = platform();
+  if (P.keepAwake) P.keepAwake(false);
+  // 별점은 휘두르는 도중이 아니라 최고 기록을 깨고 멈춘 뒤에 한 번만 부탁한다(토스가 띄울지 정한다).
+  if (beatBest && P.askReview) { beatBest = false; P.askReview(); }
 }
 
 // ---------- 자랑하기 ----------
@@ -588,6 +653,7 @@ async function share() {
   const text = s.name + ' 시속 ' + lastResult.v + 'km 나왔어요. 깰 수 있으면 깨 봐요';
   const url = shareUrl();
   const P = platform();
+  if (P.log) P.log('share', { sport: s.id });
   if (P.share) return P.share(text, url);
   if (navigator.share) {
     try { await navigator.share({ text, url }); } catch (e) {}
@@ -608,6 +674,39 @@ function readChallenge() {
   sport = s;
 }
 
+// ---------- 키 ----------
+function renderHeight() {
+  const h = store.get('height', null);
+  $('height').textContent = h ? '키 ' + h : '키 설정';
+}
+// 성별을 고르면 칸이 그 성별 평균 키로 바뀐다(직접 고친 숫자는 그대로 둔다).
+let pickedGender = null;
+function pickGender(g) {
+  const cur = Number($('hinput').value);
+  if (!cur || Object.values(AVG_HEIGHT).includes(cur)) $('hinput').value = AVG_HEIGHT[g];
+  pickedGender = g;
+  document.querySelectorAll('#gender button').forEach((b) => b.classList.toggle('on', b.dataset.g === g));
+}
+function openHeight() {
+  pickedGender = store.get('gender', null);
+  $('hinput').value = myHeight();
+  document.querySelectorAll('#gender button').forEach((b) => b.classList.toggle('on', b.dataset.g === pickedGender));
+  $('hsheet').hidden = false;
+}
+function closeHeight() {
+  store.set('heightAsked', true);
+  $('hsheet').hidden = true;
+}
+function saveHeight() {
+  const v = Math.round(Number($('hinput').value));
+  if (!(v >= 120 && v <= 220)) { toast('120에서 220 사이로 넣어 주세요'); return; }
+  store.set('height', v);
+  if (pickedGender) store.set('gender', pickedGender);
+  closeHeight();
+  renderHeight();
+  toast('키 ' + v + 'cm에 맞춰 잴게요');
+}
+
 // ---------- 가상 스윙 (?dev, 센서 없는 PC에서 시험) ----------
 // flick이면 손목만 까딱한 흉내, 아니면 준비 동작부터 크게 휘두르는 흉내. 폰은 세워 든 것으로 본다(중력이 y축).
 function fakeSwing(flick) {
@@ -623,10 +722,12 @@ function fakeSwing(flick) {
     for (let i = 0; i < 90; i++) {
       setTimeout(() => {
         const tt = i * 16.7;
-        let s = amp * Math.exp(-Math.pow((tt - 400) / width, 2));
-        if (!flick) s -= 220 * Math.exp(-Math.pow((tt - 150) / 80, 2));
+        const f = (x) => amp * Math.exp(-Math.pow((x - 400) / width, 2)) - (flick ? 0 : 220 * Math.exp(-Math.pow((x - 150) / 80, 2)));
+        const s = f(tt), w = s * Math.PI / 180, al = (s - f(tt - 1)) * 1000 * Math.PI / 180;
         rate.hz = 60;
-        feed(t0 + tt, clip(ax.map((c) => c * s), 2000), null, g);
+        // 가속도 = 반지름 × √(회전 속도⁴ + 각가속도²). 제대로면 반지름 0.7m, 손목만이면 0.12m, 센서는 8g에서 막힌다.
+        const acc = Math.min(78.4, (flick ? 0.12 : 0.7) * Math.sqrt(w * w * w * w + al * al));
+        feed(t0 + tt, clip(ax.map((c) => c * s), 2000), [acc, 0, 0], g);
       }, i * 16.7);
     }
   } else {
@@ -712,6 +813,7 @@ async function openCamera() {
   v.hidden = false;
   $('stage').classList.toggle('mirror', cam.facing === 'user');
   $('flip').hidden = false;
+  if (platform().keepAwake) platform().keepAwake(true);
   try { await v.play(); } catch (e) {}
   setShoot('촬영 시작', false);
   cancelAnimationFrame(cam.raf);
@@ -726,7 +828,7 @@ function closeCamera() {
   const R = rec;
   rec = null;
   if (R && R.recorder && R.recorder.state !== 'inactive') { R.recorder.onstop = null; try { R.recorder.stop(); } catch (e) {} }
-  if (cam.stream) cam.stream.getTracks().forEach((t) => t.stop());
+  if (cam.stream) { cam.stream.getTracks().forEach((t) => t.stop()); if (platform().keepAwake) platform().keepAwake(false); }
   cam.stream = null;
   cam.live = null;
   $('cam').srcObject = null;
@@ -878,6 +980,9 @@ function showFormResult() {
   setShoot('다시 찍기', false);
   fstatus(r.note);
   speak('시속 ' + r.speed + '킬로. ' + r.checks.length + '개 중 ' + ok + '개 좋아요');
+  const P = platform();
+  if (P.haptic) P.haptic('success');
+  if (P.log) P.log('form', { sport: s.id });
   cancelAnimationFrame(cam.replayRaf);
   cam.replayRaf = requestAnimationFrame(replayLoop);
 }
@@ -1056,8 +1161,11 @@ function analyzeForm(all, sid, aspect) {
     ];
   }
   const seen = [0, 11, 12, 23, 24, 25, 26, 27, 28].every((j) => L[I][j][2] > 0.5);
+  // 3D 좌표는 보통 체격을 가정한 크기라, 키를 넣었으면 코에서 발목까지(키의 0.87배쯤)로 크기를 맞춘다.
+  const tall = store.get('height', null);
+  const scale = tall ? Math.max(0.7, Math.min(1.4, tall / 100 / (dist3(P3(S, J.nose), mid(S, J.la, J.ra)) / 0.87 || 1.7))) : 1;
   return {
-    speed: Math.round(peak * FORM[sid].hand * 3.6), checks, aspect, frames: fr, idx: { S, T, I, F, right },
+    speed: Math.round(peak * scale * FORM[sid].hand * 3.6), checks, aspect, frames: fr, idx: { S, T, I, F, right },
     note: seen ? '' : '몸 일부가 화면 밖이라 결과가 덜 정확할 수 있어요',
   };
 }
@@ -1083,8 +1191,16 @@ $('shoot').onclick = shoot;
 $('flip').onclick = (e) => { e.stopPropagation(); flipCamera(); };
 $('slow').onclick = toggleSlow;
 $('stage').onclick = resumeReplay;
+$('height').onclick = openHeight;
+$('hsave').onclick = saveHeight;
+$('hcancel').onclick = closeHeight;
+document.querySelectorAll('#gender button').forEach((b) => { b.onclick = () => pickGender(b.dataset.g); });
+$('hinput').onkeydown = (e) => { if (e.key === 'Enter') saveHeight(); };
+renderHeight();
 pickSport(sport);
 renderChallenge();
+// 처음 켰을 때 한 번 키를 묻는다. 건너뛰면 평균 키로 잰다.
+if (!store.get('heightAsked', false) && !store.get('height', null)) openHeight();
 </script>
 </body>
 </html>
