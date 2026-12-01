@@ -199,32 +199,59 @@ const SPORTS = [
   { id: 'bat', name: '야구 배트', label: '배트 스피드', use: 'rot', m: 1.59,
     plane: [0.65, 1], w: [0.45, 0.35, 0.2], planeHint: '옆으로 눕혀서 휘둘러 보세요',
     ref: [116, 'MLB 평균 배트 스피드'], tip: '두 손으로 배트 잡듯 폰을 쥐고 풀스윙',
-    tiers: [[45, '번트 대신 거죠?'], [75, '동네 야구 9번 타자'], [100, '사회인 야구 중심 타선 노려 볼 만해요'],
-      [125, '메이저리그 평균이랑 비슷해요'], [Infinity, '이 정도면 홈런 타자예요']] },
+    tiers: [[40, ['번트 대신 거죠?', '몸 푸는 중이죠?', '공이 굴러가다 멈추겠는데요']],
+      [60, ['동네 야구 9번 타자네요', '배트가 아직 무거워 보여요', '이제 감 좀 잡았나요?']],
+      [80, ['안타는 치겠어요', '배트가 좀 돌아가네요', '사회인 야구 하위 타선이에요']],
+      [100, ['외야까지 날아가겠는데요', '사회인 야구 중심 타선 노려 볼 만해요', '이 정도면 클린업이에요']],
+      [116, ['메이저리그 평균에 거의 다 왔어요', '조금만 더 세게 돌려 봐요', '담장 앞에서 잡히는 타구예요']],
+      [135, ['메이저리그 평균을 넘었어요', '담장 넘기겠는데요', '홈런 타자 스윙이에요']],
+      [Infinity, ['메이저리그 거포급이에요', '이건 장외 홈런이에요', '투수가 고개를 숙이겠어요']]] },
   { id: 'pitch', name: '투구', label: '구속', use: 'rot', m: 1.44, cue: '던져 보세요',
     plane: [0, 0.55], w: [0.3, 0.45, 0.25], planeHint: '위에서 앞으로 내리꽂듯 던져 보세요',
     ref: [151, 'MLB 평균 직구'], tip: '공 대신 폰을 쥐고 던지는 동작만 해요. 놓으면 안 돼요',
-    tiers: [[70, '캐치볼 하는 줄 알았어요'], [100, '동네 야구 에이스'], [130, '고교 야구 투수쯤 돼요'],
-      [155, '메이저리그 평균 직구급이에요'], [Infinity, '강속구 투수네요. 어깨 괜찮아요?']] },
+    tiers: [[60, ['캐치볼 하는 줄 알았어요', '포수가 하품하겠어요', '공이 포물선을 그리겠어요']],
+      [90, ['동네 야구 에이스예요', '느린 커브처럼 들어가요', '어깨 좀 풀렸나요?']],
+      [110, ['사회인 야구 선발감이에요', '타자가 좀 긴장하겠어요', '이제 직구 같네요']],
+      [130, ['아마추어는 못 치는 공이에요', '포수 미트 소리가 나겠어요', '삼진 잡겠는데요']],
+      [151, ['프로 투수 구속이에요', '타자 배트가 늦겠어요', '메이저리그 평균까지 조금 남았어요']],
+      [165, ['메이저리그 평균 직구를 넘었어요', '강속구 투수네요. 어깨 괜찮아요?', '타자가 공을 못 봤어요']],
+      [Infinity, ['채프먼 최고 기록(170km/h)급이에요', '스피드건이 고장 난 줄 알겠어요', '세계 기록에 도전하는 공이에요']]] },
   { id: 'golf', name: '골프', label: '헤드 스피드', use: 'rot', m: 2.12, quiet: 450,
     plane: [0.3, 0.8], w: [0.35, 0.4, 0.25], planeHint: '비스듬히 돌려 보세요',
     ref: [150, '아마추어 남자 평균'], tip: '두 손으로 그립 잡듯 폰을 쥐고 드라이버 스윙',
-    tiers: [[70, '퍼터 치신 거죠?'], [110, '이제 막 연습장 등록한 느낌'], [140, '아마추어 평균까지 조금 남았어요'],
-      [170, '아마추어 평균은 넘었어요'], [Infinity, '투어 프로급이에요']] },
+    tiers: [[70, ['퍼터 치신 거죠?', '공이 티에서 떨어지기만 하겠어요', '연습 스윙이죠?']],
+      [110, ['이제 막 연습장 등록한 느낌이에요', '똑딱이 연습 중이죠?', '힘을 더 실어 봐요']],
+      [140, ['아마추어 평균까지 조금 남았어요', '이제 공이 좀 뜨겠어요', '백스윙을 끝까지 해 봐요']],
+      [165, ['아마추어 평균은 넘었어요', '같이 치는 사람들이 놀라겠어요', '드라이버가 기분 좋겠어요']],
+      [185, ['싱글 골퍼 스윙이에요', '투어 프로 평균에 가까워요', '페어웨이 한가운데로 가겠어요']],
+      [220, ['투어 프로 평균보다 빨라요', '장타자 소리 듣겠어요', '세컨드 샷이 편하겠어요']],
+      [Infinity, ['롱드라이브 선수급이에요', '공이 다음 홀까지 가겠어요', '클럽이 버틸지 걱정돼요']]] },
   { id: 'tennis', name: '테니스 서브', label: '서브 속도', use: 'rot', m: 2.33, cue: '내리쳐 보세요',
     plane: [0, 0.6], w: [0.25, 0.5, 0.25], planeHint: '머리 위에서 내리쳐 보세요',
     ref: [253, '존 이스너 공식 최고 서브'], tip: '한 손으로 라켓 잡듯 쥐고 위에서 내리쳐요',
-    tiers: [[80, '네트만 넘어가도 다행이에요'], [130, '동네 테니스장 서브'], [170, '동호회에서 서브 좀 넣는 편'],
-      [210, '대회 나가도 되겠어요'], [Infinity, '프로 강서버급이에요']] },
+    tiers: [[80, ['네트만 넘어가도 다행이에요', '언더 서브인가요?', '공을 살살 넘겼네요']],
+      [120, ['동네 테니스장 서브예요', '이제 서브가 좀 들어가겠어요', '토스를 조금 더 높여 봐요']],
+      [160, ['동호회에서 서브 좀 넣는 편이에요', '상대가 받기 버겁겠어요', '서브가 묵직해졌어요']],
+      [190, ['대회 나가도 되겠어요', '에이스 노려 볼 만해요', '상대가 라켓만 내밀겠어요']],
+      [220, ['프로 서브 속도예요', '서브 에이스 나왔어요', '상대가 움직이지도 못했어요']],
+      [Infinity, ['프로 강서버급이에요', '이스너 기록(253km/h)이 보여요', '공이 코트에 박히겠어요']]] },
   { id: 'badminton', name: '배드민턴 스매시', label: '스매시 속도', use: 'rot', m: 3.18, cue: '내리쳐 보세요',
     plane: [0, 0.6], w: [0.2, 0.55, 0.25], planeHint: '머리 위에서 내리쳐 보세요',
     ref: [565, '세계 기록'], tip: '한 손으로 라켓 잡듯 쥐고 손목까지 써서 내리쳐요',
-    tiers: [[100, '셔틀콕이 네트를 못 넘겠는데요'], [180, '공원 배드민턴'], [260, '동호회에서 스매시 좀 친다는 소리 들어요'],
-      [350, '동호회 A조 스매시'], [Infinity, '선수 출신이세요?']] },
+    tiers: [[100, ['셔틀콕이 네트를 못 넘겠는데요', '살살 넘겼네요', '이건 드롭샷이죠?']],
+      [180, ['공원 배드민턴 치는 속도예요', '약수터에선 고수 소리 듣겠어요', '손목을 더 써 봐요']],
+      [260, ['동호회에서 스매시 좀 친다는 소리 들어요', '받는 사람이 움찔하겠어요', '이제 스매시 같네요']],
+      [350, ['동호회 A조 스매시예요', '받는 사람이 피하겠어요', '셔틀콕 소리가 달라졌어요']],
+      [420, ['선수 출신이세요?', '셔틀콕 깃털 빠지겠어요', '상대가 라켓도 못 댔어요']],
+      [Infinity, ['국가대표 스매시예요', '세계 기록(565km/h)이 멀지 않아요', '셔틀콕이 바닥에 박혔어요']]] },
   { id: 'punch', name: '펀치', label: '주먹 속도', use: 'acc', k: 0.55, cue: '질러 보세요',
     ref: [35, '프로 복서 주먹 약'], tip: '폰을 꽉 쥐고 앞으로 곧게 질러요',
-    tiers: [[12, '쓰다듬은 거죠?'], [20, '장난 펀치'], [28, '맞으면 꽤 아프겠어요'],
-      [38, '운동 좀 하셨죠?'], [Infinity, '프로 복서 주먹이에요']] },
+    tiers: [[12, ['쓰다듬은 거죠?', '모기 잡는 줄 알았어요', '살살 했네요']],
+      [18, ['장난으로 친 거죠?', '간지럼 태우는 속도예요', '조금 더 세게 질러 봐요']],
+      [24, ['맞으면 꽤 아프겠어요', '샌드백이 흔들리겠어요', '이제 펀치 같네요']],
+      [30, ['운동 좀 하셨죠?', '복싱장 다니세요?', '한 방 있네요']],
+      [38, ['프로 복서 주먹이에요', '상대가 휘청하겠어요', '주먹이 안 보였어요']],
+      [Infinity, ['이건 반칙급이에요', '샌드백 터지겠어요', '상대가 바로 쓰러지겠어요']]] },
 ];
 
 // start: 이 값을 넘으면 스윙 시작, end: 꼭대기 뒤 이 값 아래로 quiet ms 머물면 끝, min: 이보다 약하면 안 셈,
@@ -258,6 +285,8 @@ let challenge = null;
 let wakeLock = null;
 let fakeKind = '';
 let beatBest = false;
+let situation = '';
+const trail = {};
 let rate = { n: 0, t: 0, hz: 0 };
 
 // ---------- 소리 ----------
@@ -351,6 +380,7 @@ function pickSport(s) {
   ring = [];
   if (phase === 'swing') phase = 'armed';
   lastResult = null;
+  situation = '';
   $('label').textContent = s.label;
   $('num').textContent = '0';
   for (const id of ['comment', 'form', 'compare', 'rankLine', 'raw']) $(id).textContent = '';
@@ -579,16 +609,49 @@ function rearm(ms) {
     if (!running || phase !== 'cool') return;
     phase = 'armed';
     ring = [];
-    status(sport.cue || '휘둘러 보세요');
+    status(situation || sport.cue || '휘둘러 보세요');
     beep(880, 0.06);
   }, ms);
+}
+
+// 구간 문구: 한 구간에서 무작위로, 바로 전에 나온 문구는 피한다. 가끔 실제 속도에 빗댄 말로 바꾼다.
+function tierLine(s, v) {
+  const t = trail[s.id] || (trail[s.id] = {});
+  // 그 종목에서 넘기 쉽지 않은 것에만 빗댄다(배트가 볼트보다 빠른 건 당연해서 재미가 없다).
+  const like = s.id === 'punch' ? (v > 44.7 ? '우사인 볼트 최고 속도(44.7km/h)보다 빨라요' : '')
+    : s.id === 'badminton' ? (v > 305 ? 'KTX 최고 속도(305km/h)보다 빨라요' : '')
+    : v > 110 ? '고속도로였으면 과속 딱지 끊겼어요' : '';
+  if (like && like !== t.line && Math.random() < 0.25) return (t.line = like);
+  const pool = s.tiers.find((x) => v < x[0])[1].filter((l) => l !== t.line);
+  return (t.line = pool[Math.floor(Math.random() * pool.length)]);
+}
+// 상황 문구: 첫 기록, 최고 기록, 최고 기록 바로 아래, 연속으로 빨라짐, 확 느려짐.
+// text는 화면에 길게, tag는 목소리에서 구간 문구 뒤에 짧게 붙인다. 없으면 둘 다 빈 문자열.
+function situationLine(s, v, best) {
+  const t = trail[s.id] || (trail[s.id] = {});
+  const last = t.last;
+  t.up = last != null && v > last ? (t.up || 0) + 1 : 0;
+  t.bests = best == null || v > best ? (t.bests || 0) + 1 : 0;
+  t.last = v;
+  if (best == null) return { text: '첫 기록이에요. 이제 이걸 깨 보세요', tag: '첫 기록이에요' };
+  if (v > best) {
+    const d = v - best;
+    return { text: '최고 기록 깼어요. ' + d + 'km 빨라졌어요',
+      tag: d >= 20 ? '무려 ' + d + '킬로 올렸어요' : t.bests >= 3 ? '또 최고 기록이에요' : '최고 기록이에요' };
+  }
+  if (v === best) return { text: '최고 기록이랑 똑같아요', tag: '최고 기록이랑 같아요' };
+  if (v >= best * 0.97) return { text: '최고 기록까지 ' + (best - v) + 'km 남았어요', tag: '최고까지 ' + (best - v) + '킬로' };
+  if (t.up >= 2) return { text: (t.up + 1) + '번 연속 빨라지고 있어요', tag: (t.up + 1) + '번 연속 빨라졌어요' };
+  if (last != null && v < last * 0.75) return { text: '아까보다 ' + (last - v) + 'km 느려요. 힘 빠졌나요?', tag: '힘 빠졌나요?' };
+  return { text: '', tag: '' };
 }
 
 function showResult(v, est, form) {
   const s = sport;
   lastResult = { id: s.id, v };
   countUp(v);
-  $('comment').textContent = s.tiers.find((t) => v < t[0])[1];
+  const line = tierLine(s, v);
+  $('comment').textContent = line;
   $('form').textContent = '자세 ' + Math.round(form.score * 100) + '점. ' + form.hint;
   $('compare').textContent = s.ref[1] + ' ' + s.ref[0] + 'km/h의 ' + Math.round(v / s.ref[0] * 100) + '%';
   if (DEV) {
@@ -598,21 +661,24 @@ function showResult(v, est, form) {
   }
   const best = store.get('best.' + s.id, null);
   const isBest = best == null || v > best;
+  const sit = situationLine(s, v, best);
+  situation = sit.text;
   if (isBest) store.set('best.' + s.id, v);
   const recent = [v].concat(store.get('recent.' + s.id, [])).slice(0, 8);
   store.set('recent.' + s.id, recent);
   renderMine();
   $('share').disabled = false;
 
-  let said = '시속 ' + v + '킬로';
+  // 목소리: 숫자, 구간 문구, 상황 꼬리표 순서(휘두르는 동안은 화면을 못 보니 이게 본체다).
   if (challenge && !challenge.beaten && challenge.id === s.id && v > challenge.v) {
     challenge.beaten = true;
     renderChallenge();
-    said += ', 친구 기록 깼어요';
-  } else if (isBest && best != null) {
-    said += ', 최고 기록';
+    situation = sit.tag = '친구 기록 깼어요';
   }
-  status(isBest && best != null ? '최고 기록이에요' : '');
+  // 괄호 속 숫자는 화면에만(목소리로 읽으면 어색하다). 물음표로 끝난 문구 뒤에는 마침표를 안 붙인다.
+  const spoken = line.replace(/\([^)]*\)/g, '');
+  const said = '시속 ' + v + '킬로. ' + spoken + (sit.tag ? (/[?]$/.test(spoken) ? ' ' : '. ') + sit.tag : '');
+  status(situation);
   crack();
   setTimeout(() => beep(isBest ? 1320 : 990, 0.25, 'triangle', 0.15), 90);
   const P = platform();
@@ -638,6 +704,7 @@ async function start() {
   running = true;
   phase = 'wait';
   sensorSeen = false;
+  situation = '';
   $('go').textContent = '멈추기';
   $('go').classList.add('stop');
   $('board').classList.add('live');
