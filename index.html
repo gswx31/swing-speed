@@ -21,8 +21,6 @@ main { max-width: 480px; margin: 0 auto; min-height: 100dvh; display: flex; flex
   padding: calc(12px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom)); }
 header { display: flex; align-items: center; justify-content: space-between; }
 h1 { font-size: 18px; margin: 0; font-weight: 800; letter-spacing: -.02em; }
-.hbtns { display: flex; gap: 6px; }
-#voice, #height { background: none; border: 1px solid var(--line); color: var(--sub); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
 #sports { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
 #sports::-webkit-scrollbar { display: none; }
 #sports button { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--text);
@@ -51,9 +49,11 @@ h1 { font-size: 18px; margin: 0; font-weight: 800; letter-spacing: -.02em; }
 .pills { display: flex; gap: 6px; flex-wrap: wrap; min-height: 26px; }
 .pills span { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px;
   font-size: 13px; color: var(--sub); font-variant-numeric: tabular-nums; }
-#share, #rank { border: 1px solid var(--line); background: transparent; color: var(--text); border-radius: 14px; padding: 14px; font-size: 16px; font-weight: 700; }
+#share { border: 1px solid var(--line); background: transparent; color: var(--text); border-radius: 14px; padding: 14px; font-size: 16px; font-weight: 700; }
 #share:disabled { color: var(--dim); }
 #fake { border: 1px dashed var(--dim); background: transparent; color: var(--sub); border-radius: 12px; padding: 10px; }
+.link { align-self: center; background: none; border: 0; color: var(--sub); font-size: 13px; text-decoration: underline; padding: 4px; margin-top: auto; }
+.link + .small { margin-top: 0; }
 .small { color: var(--dim); font-size: 12px; text-align: center; margin: auto 0 0; }
 #modes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
 #modes button { border: 0; background: transparent; color: var(--sub); border-radius: 9px; padding: 10px; font-size: 15px; font-weight: 700; }
@@ -93,7 +93,6 @@ h1 { font-size: 18px; margin: 0; font-weight: 800; letter-spacing: -.02em; }
 #gender button.on { border-color: var(--accent); color: var(--accent); }
 #hsave, .hbtn2 .main { background: var(--accent); color: var(--accent-ink); }
 #ninput { font-size: 20px; }
-.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 #rankLine { font-size: 13px; font-weight: 700; color: var(--accent); margin-top: 6px; min-height: 1.1em; cursor: pointer; }
 .rhead { display: flex; justify-content: space-between; align-items: baseline; }
 .rhead b { font-size: 17px; }
@@ -114,7 +113,6 @@ h1 { font-size: 18px; margin: 0; font-weight: 800; letter-spacing: -.02em; }
 <main>
   <header>
     <h1>스윙 속도</h1>
-    <div class="hbtns"><button id="height">키 설정</button><button id="voice">목소리 켬</button></div>
   </header>
   <div id="modes"><button data-mode="speed" class="on">속도 재기</button><button data-mode="form">자세 교정</button></div>
   <nav id="sports"></nav>
@@ -136,8 +134,9 @@ h1 { font-size: 18px; margin: 0; font-weight: 800; letter-spacing: -.02em; }
     <div class="row"><span>내 최고</span><b id="best">-</b></div>
     <div class="pills" id="recent"></div>
   </section>
-  <div class="duo"><button id="share" disabled>친구한테 자랑하기</button><button id="rank">전체 순위</button></div>
+  <button id="share" disabled>친구한테 자랑하기</button>
   <button id="fake" hidden>가상 스윙</button>
+  <button id="height" class="link"></button>
   <p class="small">폰을 놓치면 폰값은 본인 부담이에요</p>
   </div>
   <div id="formMode" class="mode" hidden>
@@ -154,7 +153,6 @@ h1 { font-size: 18px; margin: 0; font-weight: 800; letter-spacing: -.02em; }
       <div class="row"><span id="fspeedLabel"></span><b id="fspeed"></b></div>
       <div id="fscore"></div>
       <ul id="checks"></ul>
-      <button id="slow">보통 속도로 보기</button>
     </section>
     <button id="shoot">카메라 켜기</button>
     <p id="ftip"></p>
@@ -198,7 +196,10 @@ const DEV = new URLSearchParams(location.search).has('dev');
 const SPORTS = [
   { id: 'bat', name: '야구 배트', label: '배트 스피드', use: 'rot', m: 1.59,
     plane: [0.65, 1], w: [0.45, 0.35, 0.2], planeHint: '옆으로 눕혀서 휘둘러 보세요',
-    ref: [116, 'MLB 평균 배트 스피드'], tip: '두 손으로 배트 잡듯 폰을 쥐고 풀스윙',
+    levels: [60, 90, 116, 130],
+    pros: [[116, 'MLB 평균', 'MLB 평균 배트 스피드'], [121, '오타니', '오타니 평균 배트 스피드'], [130, '스탠턴', 'MLB 1위 스탠턴 평균 배트 스피드']],
+    tips: ['공을 끝까지 보고 쳐요', '하체부터 돌리고 상체가 따라오게 해요', '앞발을 내딛고 버텨요', '팔로만 치지 말고 몸통을 돌려요', '맞힌 뒤에도 끝까지 휘둘러요'],
+    tip: '두 손으로 배트 잡듯 폰을 쥐고 풀스윙',
     tiers: [[40, ['번트 대신 거죠?', '몸 푸는 중이죠?', '공이 굴러가다 멈추겠는데요']],
       [60, ['동네 야구 9번 타자네요', '배트가 아직 무거워 보여요', '이제 감 좀 잡았나요?']],
       [80, ['안타는 치겠어요', '배트가 좀 돌아가네요', '사회인 야구 하위 타선이에요']],
@@ -208,7 +209,10 @@ const SPORTS = [
       [Infinity, ['메이저리그 거포급이에요', '이건 장외 홈런이에요', '투수가 고개를 숙이겠어요']]] },
   { id: 'pitch', name: '투구', label: '구속', use: 'rot', m: 1.44, cue: '던져 보세요',
     plane: [0, 0.55], w: [0.3, 0.45, 0.25], planeHint: '위에서 앞으로 내리꽂듯 던져 보세요',
-    ref: [151, 'MLB 평균 직구'], tip: '공 대신 폰을 쥐고 던지는 동작만 해요. 놓으면 안 돼요',
+    levels: [80, 110, 135, 155],
+    pros: [[151, 'MLB 평균', 'MLB 평균 직구'], [160.1, '문동주', '문동주 국내 투수 최고 구속'], [162.1, '리즈', 'KBO 최고 구속 리즈'], [170.3, '채프먼', '채프먼 세계 최고 구속']],
+    tips: ['앞발을 크게 내디뎌요', '팔꿈치를 어깨 높이까지 올려요', '공을 최대한 앞에서 놓아요', '하체에서 시작한 힘을 팔로 넘겨요', '던지고 나서 몸이 앞으로 넘어오게 해요'],
+    tip: '공 대신 폰을 쥐고 던지는 동작만 해요. 놓으면 안 돼요',
     tiers: [[60, ['캐치볼 하는 줄 알았어요', '포수가 하품하겠어요', '공이 포물선을 그리겠어요']],
       [90, ['동네 야구 에이스예요', '느린 커브처럼 들어가요', '어깨 좀 풀렸나요?']],
       [110, ['사회인 야구 선발감이에요', '타자가 좀 긴장하겠어요', '이제 직구 같네요']],
@@ -218,7 +222,10 @@ const SPORTS = [
       [Infinity, ['채프먼 최고 기록(170km/h)급이에요', '스피드건이 고장 난 줄 알겠어요', '세계 기록에 도전하는 공이에요']]] },
   { id: 'golf', name: '골프', label: '헤드 스피드', use: 'rot', m: 2.12, quiet: 450,
     plane: [0.3, 0.8], w: [0.35, 0.4, 0.25], planeHint: '비스듬히 돌려 보세요',
-    ref: [150, '아마추어 남자 평균'], tip: '두 손으로 그립 잡듯 폰을 쥐고 드라이버 스윙',
+    levels: [110, 140, 170, 200],
+    pros: [[150, '아마추어 평균', '아마추어 남자 평균'], [187, 'PGA 투어 평균', 'PGA 투어 평균'], [212, '디섐보', '디섐보 2021년 평균']],
+    tips: ['백스윙 꼭대기에서 잠깐 멈췄다 내려와요', '머리는 공 뒤에 두세요', '힘을 빼고 리듬으로 휘둘러요', '내려올 때 체중을 앞발로 옮겨요', '마무리까지 끝까지 돌아요'],
+    tip: '두 손으로 그립 잡듯 폰을 쥐고 드라이버 스윙',
     tiers: [[70, ['퍼터 치신 거죠?', '공이 티에서 떨어지기만 하겠어요', '연습 스윙이죠?']],
       [110, ['이제 막 연습장 등록한 느낌이에요', '똑딱이 연습 중이죠?', '힘을 더 실어 봐요']],
       [140, ['아마추어 평균까지 조금 남았어요', '이제 공이 좀 뜨겠어요', '백스윙을 끝까지 해 봐요']],
@@ -228,7 +235,10 @@ const SPORTS = [
       [Infinity, ['롱드라이브 선수급이에요', '공이 다음 홀까지 가겠어요', '클럽이 버틸지 걱정돼요']]] },
   { id: 'tennis', name: '테니스 서브', label: '서브 속도', use: 'rot', m: 2.33, cue: '내리쳐 보세요',
     plane: [0, 0.6], w: [0.25, 0.5, 0.25], planeHint: '머리 위에서 내리쳐 보세요',
-    ref: [253, '존 이스너 공식 최고 서브'], tip: '한 손으로 라켓 잡듯 쥐고 위에서 내리쳐요',
+    levels: [100, 150, 190, 230],
+    pros: [[253, '이스너', '이스너 공식 최고 서브']],
+    tips: ['토스를 머리 앞쪽으로 올려요', '무릎을 굽혔다 펴면서 쳐요', '팔을 쭉 펴서 가장 높은 곳에서 맞혀요', '라켓을 등 뒤로 떨어뜨렸다가 올려요', '그립에 힘을 빼요'],
+    tip: '한 손으로 라켓 잡듯 쥐고 위에서 내리쳐요',
     tiers: [[80, ['네트만 넘어가도 다행이에요', '언더 서브인가요?', '공을 살살 넘겼네요']],
       [120, ['동네 테니스장 서브예요', '이제 서브가 좀 들어가겠어요', '토스를 조금 더 높여 봐요']],
       [160, ['동호회에서 서브 좀 넣는 편이에요', '상대가 받기 버겁겠어요', '서브가 묵직해졌어요']],
@@ -237,7 +247,10 @@ const SPORTS = [
       [Infinity, ['프로 강서버급이에요', '이스너 기록(253km/h)이 보여요', '공이 코트에 박히겠어요']]] },
   { id: 'badminton', name: '배드민턴 스매시', label: '스매시 속도', use: 'rot', m: 3.18, cue: '내리쳐 보세요',
     plane: [0, 0.6], w: [0.2, 0.55, 0.25], planeHint: '머리 위에서 내리쳐 보세요',
-    ref: [565, '세계 기록'], tip: '한 손으로 라켓 잡듯 쥐고 손목까지 써서 내리쳐요',
+    levels: [150, 250, 350, 450],
+    pros: [[438, '탄펄리', '여자 세계 기록 탄펄리'], [493, '탄분헝', '남자 옛 세계 기록 탄분헝'], [565, '랑키레디', '세계 기록 랑키레디']],
+    tips: ['팔꿈치를 어깨보다 높게 들어요', '셔틀콕을 몸 앞에서 쳐요', '손목은 맨 마지막에 채요', '옆으로 섰다가 몸을 돌리면서 쳐요', '그립은 살살 쥐다가 맞는 순간 꽉 쥐어요'],
+    tip: '한 손으로 라켓 잡듯 쥐고 손목까지 써서 내리쳐요',
     tiers: [[100, ['셔틀콕이 네트를 못 넘겠는데요', '살살 넘겼네요', '이건 드롭샷이죠?']],
       [180, ['공원 배드민턴 치는 속도예요', '약수터에선 고수 소리 듣겠어요', '손목을 더 써 봐요']],
       [260, ['동호회에서 스매시 좀 친다는 소리 들어요', '받는 사람이 움찔하겠어요', '이제 스매시 같네요']],
@@ -245,7 +258,10 @@ const SPORTS = [
       [420, ['선수 출신이세요?', '셔틀콕 깃털 빠지겠어요', '상대가 라켓도 못 댔어요']],
       [Infinity, ['국가대표 스매시예요', '세계 기록(565km/h)이 멀지 않아요', '셔틀콕이 바닥에 박혔어요']]] },
   { id: 'punch', name: '펀치', label: '주먹 속도', use: 'acc', k: 0.55, cue: '질러 보세요',
-    ref: [35, '프로 복서 주먹 약'], tip: '폰을 꽉 쥐고 앞으로 곧게 질러요',
+    levels: [15, 22, 30, 40],
+    pros: [],
+    tips: ['어깨와 허리를 같이 돌려요', '반대 손은 턱 앞에 두세요', '끝까지 팔을 쭉 뻗어요', '뒷발로 바닥을 밀어요', '지르고 나서 바로 거둬들여요'],
+    tip: '폰을 꽉 쥐고 앞으로 곧게 질러요',
     tiers: [[12, ['쓰다듬은 거죠?', '모기 잡는 줄 알았어요', '살살 했네요']],
       [18, ['장난으로 친 거죠?', '간지럼 태우는 속도예요', '조금 더 세게 질러 봐요']],
       [24, ['맞으면 꽤 아프겠어요', '샌드백이 흔들리겠어요', '이제 펀치 같네요']],
@@ -273,7 +289,7 @@ const unit = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / 
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 
 let sport = SPORTS.find((s) => s.id === store.get('sport', 'bat')) || SPORTS[0];
-let voiceOn = store.get('voice', true);
+const voiceOn = true; // 휘두르는 동안은 화면을 못 보니 목소리는 늘 켠다
 let running = false;
 let phase = 'off'; // off, wait, armed, swing, cool
 let swing = null;
@@ -384,6 +400,7 @@ function pickSport(s) {
   $('label').textContent = s.label;
   $('num').textContent = '0';
   for (const id of ['comment', 'form', 'compare', 'rankLine', 'raw']) $(id).textContent = '';
+  rankIdle();
   $('tip').textContent = s.tip;
   $('share').disabled = true;
   if (running && phase === 'armed') status(s.cue || '휘둘러 보세요');
@@ -614,6 +631,26 @@ function rearm(ms) {
   }, ms);
 }
 
+// 수준: 입문, 동호회, 아마추어 상급, 프로, 프로 정상급(종목마다 levels 구간)
+const LEVELS = ['입문 수준이에요', '동호회 수준이에요', '아마추어 상급이에요', '프로 수준이에요', '프로 정상급이에요'];
+function levelOf(s, v) {
+  const i = s.levels.findIndex((x) => v < x);
+  return LEVELS[i < 0 ? LEVELS.length - 1 : i];
+}
+// 견줄 선수: 내 속도 바로 위의 기록(다음 목표). 다 넘었으면 가장 빠른 기록.
+function proOf(s, v) {
+  if (!s.pros.length) return null;
+  const p = s.pros.find((x) => v < x[0]) || s.pros[s.pros.length - 1];
+  return { kmh: p[0], short: p[1], long: p[2], pct: Math.round(v / p[0] * 100) };
+}
+// 팁: 자세에서 깎인 데가 있으면 그걸 고치는 말, 다 좋으면 그 종목 코칭 팁을 돌아가며(바로 전 것은 피한다)
+function tipOf(s, form) {
+  if (form.score < 0.85) return form.hint;
+  const t = trail[s.id] || (trail[s.id] = {});
+  const pool = s.tips.filter((x) => x !== t.tip);
+  return (t.tip = pool[Math.floor(Math.random() * pool.length)]);
+}
+
 // 구간 문구: 한 구간에서 무작위로, 바로 전에 나온 문구는 피한다. 가끔 실제 속도에 빗댄 말로 바꾼다.
 function tierLine(s, v) {
   const t = trail[s.id] || (trail[s.id] = {});
@@ -652,8 +689,9 @@ function showResult(v, est, form) {
   countUp(v);
   const line = tierLine(s, v);
   $('comment').textContent = line;
-  $('form').textContent = '자세 ' + Math.round(form.score * 100) + '점. ' + form.hint;
-  $('compare').textContent = s.ref[1] + ' ' + s.ref[0] + 'km/h의 ' + Math.round(v / s.ref[0] * 100) + '%';
+  $('form').textContent = '자세 ' + Math.round(form.score * 100) + '점. 팁: ' + tipOf(s, form);
+  const level = levelOf(s, v), pro = proOf(s, v);
+  $('compare').textContent = level + (pro ? '. ' + pro.long + '(' + pro.kmh + 'km/h)의 ' + pro.pct + '%' : '');
   if (DEV) {
     $('raw').textContent = (fakeKind ? '[' + fakeKind + '] ' : '') + '최고 ' + Math.round(est.raw) + '→' + Math.round(est.peak)
       + CFG[s.use].unit + (est.sat ? '(막힘 보정)' : '') + ', ' + form.dev
@@ -675,9 +713,8 @@ function showResult(v, est, form) {
     renderChallenge();
     situation = sit.tag = '친구 기록 깼어요';
   }
-  // 괄호 속 숫자는 화면에만(목소리로 읽으면 어색하다). 물음표로 끝난 문구 뒤에는 마침표를 안 붙인다.
-  const spoken = line.replace(/\([^)]*\)/g, '');
-  const said = '시속 ' + v + '킬로. ' + spoken + (sit.tag ? (/[?]$/.test(spoken) ? ' ' : '. ') + sit.tag : '');
+  // 목소리: 숫자, 수준, 견준 선수, 상황 꼬리표. 재미 문구와 팁은 화면에만.
+  const said = '시속 ' + v + '킬로. ' + level + '. ' + (pro ? pro.short + '의 ' + pro.pct + '퍼센트예요. ' : '') + sit.tag;
   status(situation);
   crack();
   setTimeout(() => beep(isBest ? 1320 : 990, 0.25, 'triangle', 0.15), 90);
@@ -686,7 +723,7 @@ function showResult(v, est, form) {
   else try { navigator.vibrate && navigator.vibrate(isBest ? [60, 40, 60] : 60); } catch (e) {}
   if (P.log) P.log('swing', { sport: s.id });
   if (isBest && best != null) beatBest = true;
-  $('rankLine').textContent = '';
+  rankIdle();
   submitRank(s.id, v);
   speak(said);
 }
@@ -809,6 +846,7 @@ async function rankCall(path, body) {
   return res.json();
 }
 const rankValue = (sid, v) => (SPORTS.find((x) => x.id === sid).use === 'rot' ? Math.round(v * RANK_ARM / armLength()) : v);
+const rankIdle = () => { $('rankLine').textContent = RANK_API ? '이번 주 전체 순위 보기 ›' : ''; };
 const rankText = (b) => '이번 주 전체 ' + b.total.toLocaleString() + '명 중 ' + b.me.rank + '등';
 
 function submitRank(sid, v) {
@@ -881,7 +919,7 @@ async function saveNick() {
 // ---------- 키 ----------
 function renderHeight() {
   const h = store.get('height', null);
-  $('height').textContent = h ? '키 ' + h : '키 설정';
+  $('height').textContent = (h ? '키 ' + h + 'cm' : '평균 키(' + myHeight() + 'cm)') + '로 재고 있어요. 바꾸기';
 }
 // 성별을 고르면 칸이 그 성별 평균 키로 바뀐다(직접 고친 숫자는 그대로 둔다).
 let pickedGender = null;
@@ -1223,11 +1261,6 @@ function resumeReplay() {
   stageMsg('');
   if (formResult.blob) $('replay').play().catch(() => {});
 }
-function toggleSlow() {
-  slowRate = slowRate === 1 ? 0.3 : 1;
-  $('slow').textContent = slowRate === 1 ? '느리게 보기' : '보통 속도로 보기';
-  $('replay').playbackRate = slowRate;
-}
 
 function resetForm() {
   formResult = null;
@@ -1378,12 +1411,6 @@ function analyzeForm(all, sid, aspect) {
 readChallenge();
 $('go').onclick = () => (running ? stop() : start());
 $('share').onclick = share;
-$('voice').textContent = voiceOn ? '목소리 켬' : '목소리 끔';
-$('voice').onclick = () => {
-  voiceOn = !voiceOn;
-  store.set('voice', voiceOn);
-  $('voice').textContent = voiceOn ? '목소리 켬' : '목소리 끔';
-};
 if (DEV) { $('fake').hidden = false; $('raw').hidden = false; $('fake').onclick = () => fakeSwing(); }
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
@@ -1393,19 +1420,15 @@ document.addEventListener('visibilitychange', () => {
 document.querySelectorAll('#modes button').forEach((b) => { b.onclick = () => setMode(b.dataset.mode); });
 $('shoot').onclick = shoot;
 $('flip').onclick = (e) => { e.stopPropagation(); flipCamera(); };
-$('slow').onclick = toggleSlow;
 $('stage').onclick = resumeReplay;
 $('height').onclick = openHeight;
 if (RANK_API) {
-  $('rank').onclick = openBoard;
   $('rankLine').onclick = () => (store.get('nick', null) ? openBoard() : openNick());
   $('rclose').onclick = () => { $('rsheet').hidden = true; };
   $('rnick').onclick = openNick;
   $('nsave').onclick = saveNick;
   $('ncancel').onclick = () => { $('nsheet').hidden = true; };
   $('ninput').onkeydown = (e) => { if (e.key === 'Enter') saveNick(); };
-} else {
-  $('rank').hidden = true;
 }
 $('hsave').onclick = saveHeight;
 $('hcancel').onclick = closeHeight;
