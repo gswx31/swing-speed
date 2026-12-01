@@ -51,7 +51,7 @@ h1 { font-size: 18px; margin: 0; font-weight: 800; letter-spacing: -.02em; }
 .pills { display: flex; gap: 6px; flex-wrap: wrap; min-height: 26px; }
 .pills span { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px;
   font-size: 13px; color: var(--sub); font-variant-numeric: tabular-nums; }
-#share { border: 1px solid var(--line); background: transparent; color: var(--text); border-radius: 14px; padding: 14px; font-size: 16px; font-weight: 700; }
+#share, #rank { border: 1px solid var(--line); background: transparent; color: var(--text); border-radius: 14px; padding: 14px; font-size: 16px; font-weight: 700; }
 #share:disabled { color: var(--dim); }
 #fake { border: 1px dashed var(--dim); background: transparent; color: var(--sub); border-radius: 12px; padding: 10px; }
 .small { color: var(--dim); font-size: 12px; text-align: center; margin: auto 0 0; }
@@ -79,19 +79,32 @@ h1 { font-size: 18px; margin: 0; font-weight: 800; letter-spacing: -.02em; }
 #checks li.ok b { background: rgba(74, 222, 128, .18); color: #4ade80; }
 #checks li.no b { background: rgba(255, 107, 107, .18); color: #ff6b6b; }
 #slow { align-self: flex-start; border: 1px solid var(--line); background: transparent; color: var(--sub); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
-#hsheet { position: fixed; inset: 0; z-index: 20; display: grid; place-items: end center; background: rgba(0, 0, 0, .6); }
-#hsheet .sheet { width: 100%; max-width: 480px; background: var(--card); border-radius: 20px 20px 0 0; display: flex; flex-direction: column; gap: 14px;
+.sheetwrap { position: fixed; inset: 0; z-index: 20; display: grid; place-items: end center; background: rgba(0, 0, 0, .6); }
+.sheetwrap .sheet { width: 100%; max-width: 480px; background: var(--card); border-radius: 20px 20px 0 0; display: flex; flex-direction: column; gap: 14px;
   padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); }
-#hsheet p { margin: 0; color: var(--sub); font-size: 15px; line-height: 1.5; }
+.sheetwrap p { margin: 0; color: var(--sub); font-size: 15px; line-height: 1.5; }
 .hrow { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 700; }
-#hinput { flex: 1; min-width: 0; font: inherit; font-size: 24px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line);
+#hinput, #ninput { flex: 1; min-width: 0; font: inherit; font-size: 24px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line);
   background: var(--bg); color: var(--text); user-select: text; -webkit-user-select: text; }
 .hbtn2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .hbtn2 button { border: 0; border-radius: 14px; padding: 14px; font-size: 16px; font-weight: 700; }
-#hcancel { background: var(--line); color: var(--text); }
+#hcancel, .hbtn2 .ghost { background: var(--line); color: var(--text); }
 #gender button { background: transparent; border: 1px solid var(--line); color: var(--sub); }
 #gender button.on { border-color: var(--accent); color: var(--accent); }
-#hsave { background: var(--accent); color: var(--accent-ink); }
+#hsave, .hbtn2 .main { background: var(--accent); color: var(--accent-ink); }
+#ninput { font-size: 20px; }
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#rankLine { font-size: 13px; font-weight: 700; color: var(--accent); margin-top: 6px; min-height: 1.1em; cursor: pointer; }
+.rhead { display: flex; justify-content: space-between; align-items: baseline; }
+.rhead b { font-size: 17px; }
+.rhead span, .sheetwrap .rnote { color: var(--dim); font-size: 12px; }
+#rlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 45vh; overflow: auto; }
+#rlist li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 10px; background: var(--bg); font-size: 15px; }
+#rlist li i { font-style: normal; color: var(--sub); display: inline-block; width: 24px; }
+#rlist li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#rlist li b { font-variant-numeric: tabular-nums; }
+#rlist li.me { outline: 1px solid var(--accent); color: var(--accent); }
+.sheetwrap #rme { color: var(--text); font-weight: 700; }
 #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
   background: #000c; color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
 #toast.show { opacity: 1; }
@@ -113,6 +126,7 @@ h1 { font-size: 18px; margin: 0; font-weight: 800; letter-spacing: -.02em; }
     <div id="comment"></div>
     <div id="form"></div>
     <div id="compare"></div>
+    <div id="rankLine"></div>
     <div id="raw" hidden></div>
   </section>
   <p id="status"></p>
@@ -122,7 +136,7 @@ h1 { font-size: 18px; margin: 0; font-weight: 800; letter-spacing: -.02em; }
     <div class="row"><span>내 최고</span><b id="best">-</b></div>
     <div class="pills" id="recent"></div>
   </section>
-  <button id="share" disabled>친구한테 자랑하기</button>
+  <div class="duo"><button id="share" disabled>친구한테 자랑하기</button><button id="rank">전체 순위</button></div>
   <button id="fake" hidden>가상 스윙</button>
   <p class="small">폰을 놓치면 폰값은 본인 부담이에요</p>
   </div>
@@ -146,12 +160,28 @@ h1 { font-size: 18px; margin: 0; font-weight: 800; letter-spacing: -.02em; }
     <p id="ftip"></p>
   </div>
 </main>
-<div id="hsheet" hidden>
+<div id="hsheet" class="sheetwrap" hidden>
   <div class="sheet">
     <p>키를 알려 주시면 팔 길이를 맞춰서 더 정확하게 재요. 키와 성별은 이 폰에만 저장돼요.</p>
     <div class="hbtn2" id="gender"><button data-g="m">남성</button><button data-g="f">여성</button></div>
     <div class="hrow"><input id="hinput" type="number" inputmode="numeric" min="120" max="220"><span>cm</span></div>
     <div class="hbtn2"><button id="hcancel">건너뛰기</button><button id="hsave">저장</button></div>
+  </div>
+</div>
+<div id="rsheet" class="sheetwrap" hidden>
+  <div class="sheet">
+    <div class="rhead"><b id="rtitle"></b><span id="rweek"></span></div>
+    <ol id="rlist"></ol>
+    <p id="rme"></p>
+    <p class="rnote">순위는 모두 같은 키(174cm)로 맞춘 기록이라 화면 숫자와 조금 다를 수 있어요</p>
+    <div class="hbtn2"><button id="rnick" class="ghost">닉네임 바꾸기</button><button id="rclose" class="main">닫기</button></div>
+  </div>
+</div>
+<div id="nsheet" class="sheetwrap" hidden>
+  <div class="sheet">
+    <p>전체 순위에 보일 닉네임을 정해 주세요. 2~10자예요.</p>
+    <input id="ninput" maxlength="10" autocomplete="off">
+    <div class="hbtn2"><button id="ncancel" class="ghost">닫기</button><button id="nsave" class="main">저장</button></div>
   </div>
 </div>
 <div id="toast"></div>
@@ -323,7 +353,7 @@ function pickSport(s) {
   lastResult = null;
   $('label').textContent = s.label;
   $('num').textContent = '0';
-  for (const id of ['comment', 'form', 'compare', 'raw']) $(id).textContent = '';
+  for (const id of ['comment', 'form', 'compare', 'rankLine', 'raw']) $(id).textContent = '';
   $('tip').textContent = s.tip;
   $('share').disabled = true;
   if (running && phase === 'armed') status(s.cue || '휘둘러 보세요');
@@ -590,6 +620,8 @@ function showResult(v, est, form) {
   else try { navigator.vibrate && navigator.vibrate(isBest ? [60, 40, 60] : 60); } catch (e) {}
   if (P.log) P.log('swing', { sport: s.id });
   if (isBest && best != null) beatBest = true;
+  $('rankLine').textContent = '';
+  submitRank(s.id, v);
   speak(said);
 }
 
@@ -672,6 +704,111 @@ function readChallenge() {
   if (!s || !(n > 0 && n < 2000)) return;
   challenge = { id, v: n, beaten: false };
   sport = s;
+}
+
+// ---------- 전체 순위 ----------
+// 이번 주 종목별 순위. 기록은 닉네임과 함께 Cloudflare의 작은 서버(worker/)에 올라가고, 사람은 이 폰의 비밀값
+// (토스면 토스 익명 키)의 해시로만 구분한다. RANK_API를 비우면 순위가 통째로 꺼진다.
+const RANK_API = 'https://swing-speed-scores.gswx31.workers.dev';
+const RANK_CAP = { bat: 250, pitch: 200, golf: 350, tennis: 300, badminton: 600, punch: 80 }; // 서버와 같은 상한
+const RANK_ARM = 174 / 100 * 0.44; // 순위는 모두 같은 키(174cm)로 맞춘 기록이라 키를 부풀려도 순위는 안 오른다
+const pendingRank = {}; // 닉네임이 없어서 아직 못 올린 이번 주 기록
+function weekOf(ms) {
+  const d = new Date(ms + 9 * 3600e3);
+  const back = (d.getUTCDay() + 6) % 7;
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - back)).toISOString().slice(0, 10);
+}
+let rankKeyP = null;
+function rankKey() {
+  if (!rankKeyP) {
+    rankKeyP = (async () => {
+      const P = platform();
+      if (P.userKey) { try { const k = await P.userKey(); if (k) return 'toss:' + k; } catch (e) {} }
+      let k = store.get('rankKey', null);
+      if (!k) {
+        k = 'web:' + (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
+        store.set('rankKey', k);
+      }
+      return k;
+    })();
+  }
+  return rankKeyP;
+}
+async function rankCall(path, body) {
+  const h = { 'x-key': await rankKey() };
+  if (body) h['content-type'] = 'application/json';
+  const res = await fetch(RANK_API + path, { method: body ? 'POST' : 'GET', headers: h, body: body ? JSON.stringify(body) : undefined });
+  if (!res.ok) throw new Error('rank ' + res.status);
+  return res.json();
+}
+const rankValue = (sid, v) => (SPORTS.find((x) => x.id === sid).use === 'rot' ? Math.round(v * RANK_ARM / armLength()) : v);
+const rankText = (b) => '이번 주 전체 ' + b.total.toLocaleString() + '명 중 ' + b.me.rank + '등';
+
+function submitRank(sid, v) {
+  if (!RANK_API) return;
+  const rv = rankValue(sid, v);
+  if (!(rv > 0 && rv <= RANK_CAP[sid]) || rv <= store.get('wbest.' + weekOf(Date.now()) + '.' + sid, 0)) return;
+  if (!store.get('nick', null)) {
+    pendingRank[sid] = Math.max(pendingRank[sid] || 0, rv);
+    $('rankLine').textContent = '닉네임을 정하면 이번 주 전체 순위에 올라가요';
+    return;
+  }
+  sendRank(sid, rv);
+}
+function sendRank(sid, rv) {
+  const k = 'wbest.' + weekOf(Date.now()) + '.' + sid;
+  rankCall('/api/score', { sport: sid, v: rv, nick: store.get('nick', '') }).then((b) => {
+    store.set(k, Math.max(store.get(k, 0), rv));
+    if (sport.id === sid && b.me && mode === 'speed') $('rankLine').textContent = rankText(b);
+  }).catch(() => {});
+}
+
+async function openBoard() {
+  const s = sport;
+  $('rtitle').textContent = s.name + ' 이번 주 순위';
+  $('rweek').textContent = '';
+  $('rlist').innerHTML = '';
+  $('rme').textContent = '불러오는 중이에요';
+  $('rsheet').hidden = false;
+  try {
+    const b = await rankCall('/api/board?sport=' + s.id);
+    if (s !== sport || $('rsheet').hidden) return;
+    $('rweek').textContent = Number(b.week.slice(5, 7)) + '월 ' + Number(b.week.slice(8)) + '일 월요일부터';
+    b.top.forEach((r, i) => {
+      const li = document.createElement('li');
+      if (r.me) li.className = 'me';
+      const left = document.createElement('span'), n = document.createElement('i'), v = document.createElement('b');
+      n.textContent = i + 1;
+      left.append(n, document.createTextNode(r.nick));
+      v.textContent = r.v + 'km/h';
+      li.append(left, v);
+      $('rlist').appendChild(li);
+    });
+    // 백분율은 10명이 넘어야 뜻이 있다(혼자 1등이면 상위 100%가 된다)
+    if (b.me) $('rme').textContent = rankText(b) + (b.total >= 10 ? ', 상위 ' + Math.max(1, Math.ceil(b.me.rank / b.total * 100)) + '%' : '');
+    else if (!b.top.length) $('rme').textContent = '이번 주 첫 기록을 남겨 보세요';
+    else $('rme').textContent = store.get('nick', null) ? '이번 주 기록이 아직 없어요. 휘둘러서 올려 보세요' : '닉네임을 정하면 순위에 올라가요';
+  } catch (e) {
+    $('rme').textContent = '순위를 불러오지 못했어요. 인터넷 연결을 확인해 주세요';
+  }
+}
+function openNick() {
+  $('ninput').value = store.get('nick', '') || '';
+  $('nsheet').hidden = false;
+}
+async function saveNick() {
+  const n = $('ninput').value.replace(/[\u0000-\u001f\u007f<>]/g, '').trim();
+  if (n.length < 2 || n.length > 10) { toast('닉네임은 2~10자로 정해 주세요'); return; }
+  store.set('nick', n);
+  $('nsheet').hidden = true;
+  try {
+    const r = await rankCall('/api/nick', { nick: n });
+    if (r.nick && r.nick !== n) { store.set('nick', r.nick); toast('쓸 수 없는 말이 있어서 ' + r.nick + '(으)로 정했어요'); }
+    else toast('닉네임을 정했어요');
+  } catch (e) { toast('닉네임을 정했어요'); }
+  // 닉네임이 없어서 못 올린 기록을 이제 올린다
+  for (const sid of Object.keys(pendingRank)) { sendRank(sid, pendingRank[sid]); delete pendingRank[sid]; }
+  if (!$('rsheet').hidden) setTimeout(openBoard, 600);
 }
 
 // ---------- 키 ----------
@@ -1192,6 +1329,17 @@ $('flip').onclick = (e) => { e.stopPropagation(); flipCamera(); };
 $('slow').onclick = toggleSlow;
 $('stage').onclick = resumeReplay;
 $('height').onclick = openHeight;
+if (RANK_API) {
+  $('rank').onclick = openBoard;
+  $('rankLine').onclick = () => (store.get('nick', null) ? openBoard() : openNick());
+  $('rclose').onclick = () => { $('rsheet').hidden = true; };
+  $('rnick').onclick = openNick;
+  $('nsave').onclick = saveNick;
+  $('ncancel').onclick = () => { $('nsheet').hidden = true; };
+  $('ninput').onkeydown = (e) => { if (e.key === 'Enter') saveNick(); };
+} else {
+  $('rank').hidden = true;
+}
 $('hsave').onclick = saveHeight;
 $('hcancel').onclick = closeHeight;
 document.querySelectorAll('#gender button').forEach((b) => { b.onclick = () => pickGender(b.dataset.g); });
