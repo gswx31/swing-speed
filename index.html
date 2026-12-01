@@ -51,7 +51,7 @@ h1 { font-size: 18px; margin: 0; font-weight: 800; letter-spacing: -.02em; }
   font-size: 13px; color: var(--sub); font-variant-numeric: tabular-nums; }
 #share { border: 1px solid var(--line); background: transparent; color: var(--text); border-radius: 14px; padding: 14px; font-size: 16px; font-weight: 700; }
 #share:disabled { color: var(--dim); }
-#fake { border: 1px dashed var(--dim); background: transparent; color: var(--sub); border-radius: 12px; padding: 10px; }
+#fake, #rawcopy { border: 1px dashed var(--dim); background: transparent; color: var(--sub); border-radius: 12px; padding: 10px; }
 .link { align-self: center; background: none; border: 0; color: var(--sub); font-size: 13px; text-decoration: underline; padding: 4px; margin-top: auto; }
 .link + .small { margin-top: 0; }
 .small { color: var(--dim); font-size: 12px; text-align: center; margin: auto 0 0; }
@@ -145,6 +145,7 @@ h1 { font-size: 18px; margin: 0; font-weight: 800; letter-spacing: -.02em; }
   </section>
   <button id="share" disabled>친구한테 자랑하기</button>
   <button id="fake" hidden>가상 스윙</button>
+  <button id="rawcopy" hidden>마지막 스윙 데이터 복사</button>
   <button id="height" class="link"></button>
   <p class="small">폰을 놓치면 폰값은 본인 부담이에요</p>
   </div>
@@ -205,7 +206,7 @@ h1 { font-size: 18px; margin: 0; font-weight: 800; letter-spacing: -.02em; }
 const platform = () => window.SWING_PLATFORM || {};
 const DEV = new URLSearchParams(location.search).has('dev');
 
-// m: 손 속도(m/s)를 그 종목 속도(배트 끝, 공)로 바꾸는 배율. 펀치만 k: 가속도 최고값(m/s²)에 곱해 km/h로 바꾸는 배율.
+// m: 손 속도(m/s)를 그 종목 속도(배트 끝, 공)로 바꾸는 배율. 펀치만 k: 적분한 손 속도(km/h)에 곱하는 보정(12-01부터 1).
 // 둘 다 정확도보다 재미로 맞춘 값이다(키 170cm, 반지름 0.75m에서 예전 배율과 같은 숫자가 나오게).
 // plane: 휘두르는 면. 회전축과 중력이 이루는 |cos| 범위다. 1에 가까우면 옆으로 눕혀 휘두르고, 0에 가까우면 위에서 아래로 휘두른다.
 // w: 자세 점수에서 면, 휘두른 각도, 준비 동작이 차지하는 몫.
@@ -273,7 +274,7 @@ const SPORTS = [
       [350, ['동호회 A조 스매시예요', '받는 사람이 피하겠어요', '셔틀콕 소리가 달라졌어요']],
       [420, ['선수 출신이세요?', '셔틀콕 깃털 빠지겠어요', '상대가 라켓도 못 댔어요']],
       [Infinity, ['국가대표 스매시예요', '세계 기록(565km/h)이 멀지 않아요', '셔틀콕이 바닥에 박혔어요']]] },
-  { id: 'punch', name: '펀치', label: '주먹 속도', use: 'acc', k: 0.55, cue: '질러 보세요',
+  { id: 'punch', name: '펀치', label: '주먹 속도', use: 'acc', k: 1, cue: '질러 보세요',
     levels: [15, 22, 30, 40],
     pros: [],
     tips: ['어깨와 허리를 같이 돌려요', '반대 손은 턱 앞에 두세요', '끝까지 팔을 쭉 뻗어요', '뒷발로 바닥을 밀어요', '지르고 나서 바로 거둬들여요'],
@@ -320,6 +321,7 @@ let beatBest = false;
 let situation = '';
 const trail = {};
 let rate = { n: 0, t: 0, hz: 0 };
+let lastRaw = null; // (?dev) 마지막으로 잰 스윙의 센서 원자료: '마지막 스윙 데이터 복사'
 
 // ---------- 소리 ----------
 let ac = null;
@@ -499,13 +501,17 @@ function onMotion(e) {
 function feed(t, w, lin, gv) {
   const c = CFG[sport.use];
   const ch = sport.use === 'rot' ? w : lin || [Math.max(0, len(gv) - 9.81), 0, 0];
-  const p = { t, w, a: lin, x: ch[0], y: ch[1], z: ch[2], m: len(ch) };
-  if (phase === 'armed') {
+  const p = { t, w, a: lin, gv, x: ch[0], y: ch[1], z: ch[2], m: len(ch) };
+  if (phase === 'armed' || phase === 'settle') {
     // 가만히 들고 있을 때의 중력 방향을 기억해 두었다가 휘두르는 면을 잰다.
     if (gv && p.m < c.start) gravity = gravity ? gravity.map((v, i) => v * 0.8 + gv[i] * 0.2) : gv.slice();
     ring.push(p);
     if (ring.length > 60) ring.shift();
-    if (p.m < c.start) return;
+    if (p.m < c.start) {
+      // (12-01) 지켜보는 동안 더 센 것이 안 왔으면, 지금까지 가장 센 것으로 잰다
+      if (phase === 'settle' && t >= settleUntil) { const best = candidate; candidate = null; finish(best); }
+      return;
+    }
     phase = 'swing';
     swing = { t0: t, pre: ring.slice(0, -3), s: ring.slice(-3), g: gravity, quietSince: 0 };
     ring = [];
@@ -517,11 +523,26 @@ function feed(t, w, lin, gv) {
   const peak = s.reduce((a, q) => Math.max(a, q.m), 0);
   if (p.m < c.end && peak > p.m) {
     if (!swing.quietSince) swing.quietSince = t;
-    if (t - swing.quietSince >= (sport.quiet || c.quiet)) finish();
+    if (t - swing.quietSince >= (sport.quiet || c.quiet)) endBurst(t);
   } else {
     swing.quietSince = 0;
   }
-  if (phase === 'swing' && t - swing.t0 > 1800) finish();
+  if (phase === 'swing' && t - swing.t0 > 1800) endBurst(t);
+}
+
+// (12-01, 제작자 "크게 휘두르면 별로 안나오고") 배트를 뒤로 당겼다 멈추는 순간(백스윙 꼭대기)에도 회전이 잦아들어
+// 그때 측정이 끝나고, 진짜 스윙은 쉬는 동안 들어와 버려졌다. 이제 한 번 잦아들면 그 움직임을 후보로 두고,
+// SETTLE 동안 더 센 움직임이 오는지 지켜본 뒤 가장 센 것 하나로 잰다.
+const SETTLE = { rot: 700, acc: 450 };
+let candidate = null, settleUntil = 0;
+function endBurst(t) {
+  const sw = swing;
+  swing = null;
+  const pk = sw.s.reduce((a, q) => Math.max(a, q.m), 0);
+  if (!candidate || pk > candidate.pk) candidate = Object.assign(sw, { pk });
+  phase = 'settle';
+  settleUntil = t + (sport.id === 'golf' ? 1200 : SETTLE[sport.use]);
+  ring = [];
 }
 
 // 센서가 최대치에서 막히면 같은 값이 여러 번 찍힌다. 막히기 전 오르막과 막힌 뒤 내리막 기울기로
@@ -656,10 +677,11 @@ function formAcc(sw) {
     dev: '곧음 ' + straight.toFixed(2) + ', 회전 ' + Math.round(spin) + '°/s' };
 }
 
-function finish() {
+function finish(picked) {
   phase = 'cool';
-  const c = CFG[sport.use], sw = swing;
+  const c = CFG[sport.use], sw = picked || swing;
   swing = null;
+  if (DEV) lastRaw = { sport: sport.id, hz: rate.hz, pre: sw.pre, s: sw.s };
   const est = estimatePeak(sw.s, c.satFloor);
   if (est.peak < c.min) {
     status('조금 더 세게 휘둘러 보세요');
@@ -672,13 +694,33 @@ function finish() {
     // 손 속도 = 회전 속도 × 회전 반지름. 손목만 까딱하면 반지름이 작게 재져서 속도도 작아진다.
     // 자세는 0점이면 0.5배, 100점이면 1.1배.
     est.radius = swingRadius(sw.s);
-    v = est.peak * Math.PI / 180 * est.radius.r * sport.m * 3.6 * (0.5 + 0.6 * form.score);
+    // (12-01) 자세 점수는 0점 0.9배, 100점 1.05배만: 세게 휘두른 스윙이 면이 다르다고 반으로 줄지 않게(전에는 0.5~1.1배)
+    v = est.peak * Math.PI / 180 * est.radius.r * sport.m * 3.6 * (0.9 + 0.15 * form.score);
   } else {
-    // 펀치: 자세가 0점이면 0.3배, 100점이면 1.15배
-    v = est.peak * sport.k * (0.3 + 0.85 * form.score);
+    // (12-01, 제작자 "복싱은 그냥 무슨 조금만 해도 프로보다 빠르데") 가속도 최고값은 손목을 짧게 털기만 해도 커진다.
+    // 이제 가속도를 시간에 따라 쌓아(적분) 손이 실제로 낸 속도를 잰다. 짧게 털면 작게, 길게 밀어 지르면 크게.
+    est.speed = punchSpeed(sw);
+    v = est.speed * 3.6 * sport.k * (0.9 + 0.15 * form.score);
   }
   showResult(Math.round(v), est, form);
   rearm(1300);
+}
+
+// 펀치의 손 속도(m/s): 휘두르기 직전 몇 샘플부터 가속도를 사다리꼴로 쌓아 가장 큰 속도. 순수 가속도(acceleration)가
+// 없는 폰은 들고 있을 때 잰 중력을 뺀다(지르는 동안 폰이 많이 안 돈다고 본다).
+function punchSpeed(sw) {
+  const all = sw.pre.slice(-6).concat(sw.s);
+  const acc = (q) => q.a || (q.gv && sw.g ? [q.gv[0] - sw.g[0], q.gv[1] - sw.g[1], q.gv[2] - sw.g[2]] : null);
+  const v = [0, 0, 0];
+  let best = 0;
+  for (let i = 1; i < all.length; i++) {
+    const a = acc(all[i]), b = acc(all[i - 1]);
+    if (!a || !b) continue;
+    const dt = Math.min(0.05, Math.max(0, (all[i].t - all[i - 1].t) / 1000));
+    for (let k = 0; k < 3; k++) v[k] += (a[k] + b[k]) / 2 * dt;
+    best = Math.max(best, len(v));
+  }
+  return best;
 }
 
 function rearm(ms) {
@@ -825,6 +867,7 @@ function stop() {
   running = false;
   phase = 'off';
   swing = null;
+  candidate = null;
   $('go').textContent = '시작';
   $('go').classList.remove('stop');
   $('board').classList.remove('live');
@@ -1523,6 +1566,16 @@ $('sok').onclick = () => { store.set('safetyOk', true); $('ssheet').hidden = tru
 $('scancel').onclick = () => { $('ssheet').hidden = true; };
 $('share').onclick = share;
 if (DEV) { $('fake').hidden = false; $('raw').hidden = false; $('fake').onclick = () => fakeSwing(); }
+if (DEV) {
+  $('rawcopy').hidden = false;
+  $('rawcopy').onclick = async () => {
+    if (!lastRaw) { toast('먼저 한 번 휘둘러 주세요'); return; }
+    const r = (x) => (x == null ? null : Math.round(x * 10) / 10);
+    const pack = (q) => [Math.round(q.t), q.w && q.w.map(r), q.a && q.a.map(r), q.gv && q.gv.map(r)];
+    const text = JSON.stringify({ v: 1, sport: lastRaw.sport, hz: lastRaw.hz, ua: navigator.userAgent, num: $('num').textContent, pre: lastRaw.pre.map(pack), s: lastRaw.s.map(pack) });
+    try { await navigator.clipboard.writeText(text); toast('복사했어요 (' + Math.round(text.length / 1024) + 'KB)'); } catch (e) { toast('복사가 안 돼요'); }
+  };
+}
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
   if (running) stop();
