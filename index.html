@@ -88,8 +88,8 @@ h1 { font-size: 18px; margin: 0; font-weight: 800; letter-spacing: -.02em; }
 <div id="toast"></div>
 <script>
 'use strict';
-// 플레이·토스 껍데기가 share 같은 기능을 덮어쓸 수 있게 둔다.
-const P = window.SWING_PLATFORM || {};
+// 플레이·토스 껍데기가 share 같은 기능을 덮어쓸 수 있게 둔다. 껍데기 스크립트가 뒤에 붙으니 쓸 때마다 찾는다.
+const platform = () => window.SWING_PLATFORM || {};
 const DEV = new URLSearchParams(location.search).has('dev');
 
 // k: 센서 최고값(°/s 또는 m/s²)에 곱해 km/h로 바꾸는 배율. 정확도보다 재미로 맞춘 값이다.
@@ -537,6 +537,7 @@ async function share() {
   const s = SPORTS.find((x) => x.id === lastResult.id);
   const text = s.name + ' 시속 ' + lastResult.v + 'km 나왔어요. 깰 수 있으면 깨 봐요';
   const url = shareUrl();
+  const P = platform();
   if (P.share) return P.share(text, url);
   if (navigator.share) {
     try { await navigator.share({ text, url }); } catch (e) {}
