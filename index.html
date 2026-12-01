@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0e1013">
-<title>스윙 속도</title>
+<title>내 스윙 몇 km? 스윙 속도</title>
 <style>
 :root {
   --bg: #0e1013; --card: #171a1f; --line: #262a31;
@@ -55,6 +55,14 @@ h1 { font-size: 18px; margin: 0; font-weight: 800; letter-spacing: -.02em; }
 .link { align-self: center; background: none; border: 0; color: var(--sub); font-size: 13px; text-decoration: underline; padding: 4px; margin-top: auto; }
 .link + .small { margin-top: 0; }
 .small { color: var(--dim); font-size: 12px; text-align: center; margin: auto 0 0; }
+/* 내 기록 추이(최근 14일 하루 최고)와 연속 기록 */
+#trend { display: flex; flex-direction: column; gap: 4px; }
+#trend svg { width: 100%; height: 56px; display: block; }
+#trend .tline { display: flex; justify-content: space-between; font-size: 13px; color: var(--sub); }
+#trend .tline b { font-size: 13px; color: var(--accent); }
+.link.nudge { color: var(--accent); }
+#ssheet ul { margin: 0 0 4px; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+#ssheet h2 { margin: 0 0 8px; font-size: 18px; }
 #modes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
 #modes button { border: 0; background: transparent; color: var(--sub); border-radius: 9px; padding: 10px; font-size: 15px; font-weight: 700; }
 #modes button.on { background: var(--line); color: var(--text); }
@@ -133,6 +141,7 @@ h1 { font-size: 18px; margin: 0; font-weight: 800; letter-spacing: -.02em; }
   <section id="mine">
     <div class="row"><span>내 최고</span><b id="best">-</b></div>
     <div class="pills" id="recent"></div>
+    <div id="trend" hidden><svg id="tsvg" viewBox="0 0 280 56" preserveAspectRatio="none"></svg><div class="tline"><span id="tstreak"></span><b id="tweek"></b></div></div>
   </section>
   <button id="share" disabled>친구한테 자랑하기</button>
   <button id="fake" hidden>가상 스윙</button>
@@ -180,6 +189,13 @@ h1 { font-size: 18px; margin: 0; font-weight: 800; letter-spacing: -.02em; }
     <p>전체 순위에 보일 닉네임을 정해 주세요. 2~10자예요.</p>
     <input id="ninput" maxlength="10" autocomplete="off">
     <div class="hbtn2"><button id="ncancel" class="ghost">닫기</button><button id="nsave" class="main">저장</button></div>
+  </div>
+</div>
+<div id="ssheet" class="sheetwrap" hidden>
+  <div class="sheet">
+    <h2>휘두르기 전에</h2>
+    <ul><li>폰을 꽉 쥐어요. 손목 줄이 있으면 걸어요</li><li>주변에 사람이나 물건이 없는지 봐요</li><li>던지는 종목도 폰은 놓지 않아요</li></ul>
+    <div class="hbtn2"><button id="scancel" class="ghost">닫기</button><button id="sok" class="main">알겠어요</button></div>
   </div>
 </div>
 <div id="toast"></div>
@@ -374,7 +390,51 @@ function renderSports() {
     if (s === sport) requestAnimationFrame(() => b.scrollIntoView({ block: 'nearest', inline: 'center' }));
   }
 }
+// ---------- 내 기록 추이와 연속 기록 (12-01) ----------
+// day.<종목> = { 'YYYY-MM-DD': 그날 최고 }, days = 하나라도 잰 날들(연속 기록). 30일보다 오래된 것은 버린다.
+const dayKey = (ms) => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function noteDay(sid, v) {
+  const now = Date.now(), today = dayKey(now), old = dayKey(now - 30 * 864e5);
+  const days = store.get('day.' + sid, {});
+  days[today] = Math.max(days[today] || 0, v);
+  for (const k of Object.keys(days)) if (k < old) delete days[k];
+  store.set('day.' + sid, days);
+  const all = store.get('days', []).filter((k) => k >= old);
+  if (!all.includes(today)) all.push(today);
+  store.set('days', all.sort());
+}
+function streakDays() { // 오늘(아직 안 했으면 어제)부터 거꾸로, 하루도 안 빠진 날 수
+  const all = new Set(store.get('days', []));
+  let t = Date.now(), n = 0;
+  if (!all.has(dayKey(t))) t -= 864e5;
+  while (all.has(dayKey(t))) { n++; t -= 864e5; }
+  return n;
+}
+function renderTrend() {
+  const days = store.get('day.' + sport.id, {}), now = Date.now();
+  const pts = [];
+  for (let i = 13; i >= 0; i--) pts.push(days[dayKey(now - i * 864e5)] || null);
+  const have = pts.filter((x) => x != null);
+  $('trend').hidden = have.length === 0;
+  if (!have.length) return;
+  const lo = Math.min(...have), hi = Math.max(...have), span = Math.max(1, hi - lo);
+  const X = (i) => 6 + i * (268 / 13), Y = (v) => 50 - ((v - lo) / span) * 40;
+  let path = '', dots = '';
+  pts.forEach((v, i) => {
+    if (v == null) return;
+    path += (path ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1) + ' ';
+    dots += '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(v).toFixed(1) + '" r="' + (i === 13 ? 4 : 2.6) + '" fill="' + (i === 13 ? 'var(--accent)' : 'var(--sub)') + '"/>';
+  });
+  $('tsvg').innerHTML = '<line x1="0" y1="55" x2="280" y2="55" stroke="var(--line)"/>'
+    + (have.length > 1 ? '<path d="' + path + '" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>' : '') + dots;
+  const st = streakDays();
+  $('tstreak').textContent = st >= 2 ? st + '일째 휘두르는 중' : '최근 14일 하루 최고';
+  const wk = (a, b) => { let m = null; for (let i = a; i < b; i++) { const v = pts[i]; if (v != null) m = Math.max(m == null ? 0 : m, v); } return m; };
+  const last = wk(7, 14), prev = wk(0, 7);
+  $('tweek').textContent = last != null && prev != null ? '지난주보다 ' + (last >= prev ? '+' : '') + (last - prev) + 'km/h' : '';
+}
 function renderMine() {
+  renderTrend();
   const best = store.get('best.' + sport.id, null);
   $('best').textContent = best == null ? '-' : best + 'km/h';
   const recent = store.get('recent.' + sport.id, []);
@@ -704,6 +764,8 @@ function showResult(v, est, form) {
   if (isBest) store.set('best.' + s.id, v);
   const recent = [v].concat(store.get('recent.' + s.id, [])).slice(0, 8);
   store.set('recent.' + s.id, recent);
+  noteDay(s.id, v);
+  if (!store.get('height', null) && !store.get('heightAsked', false)) $('height').classList.add('nudge');
   renderMine();
   $('share').disabled = false;
 
@@ -775,6 +837,37 @@ function stop() {
   if (beatBest && P.askReview) { beatBest = false; P.askReview(); }
 }
 
+// ---------- 결과 카드 (12-01) ----------
+// 자랑할 때 글 대신 보낼 그림: 종목, 큰 숫자, 수준, 견준 선수, 날짜, 도전 문구. 1080x1350(4:5), 폰 갤러리와 메신저에 맞는 비율.
+const CARD_FONT = '-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif';
+function cardBlob(s, v) {
+  const W = 1080, H = 1350, c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const css = getComputedStyle(document.documentElement);
+  const col = (n, d) => (css.getPropertyValue(n).trim() || d);
+  const BG = col('--bg', '#0e1013'), CARD = col('--card', '#171a1f'), LINE = col('--line', '#262a31');
+  const TEXT = col('--text', '#f2f3f5'), SUB = col('--sub', '#9aa1ab'), ACC = col('--accent', '#ffcf33');
+  g.fillStyle = BG; g.fillRect(0, 0, W, H);
+  const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  rr(60, 60, W - 120, H - 120, 56); g.fillStyle = CARD; g.fill(); g.lineWidth = 3; g.strokeStyle = LINE; g.stroke();
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  // 긴 줄(선수 이름이 긴 비교 문구 등)은 카드 안쪽 폭에 들어가도록 글자를 줄인다
+  const fit = (txt, weight, px, y, color, maxW = W - 220) => { let f = px; do { g.font = weight + ' ' + f + 'px ' + CARD_FONT; } while (g.measureText(txt).width > maxW && (f -= 2) > 20); g.fillStyle = color; g.fillText(txt, W / 2, y); };
+  g.fillStyle = SUB; g.font = '700 44px ' + CARD_FONT; g.fillText('스윙 속도', W / 2, 190);
+  fit(s.name, '800', 64, 290, TEXT);
+  // 큰 숫자: 자리 수에 맞춰 크기를 줄인다
+  const num = String(v), size = num.length >= 3 ? 330 : 380;
+  g.fillStyle = ACC; g.font = '900 ' + size + 'px ' + CARD_FONT; g.fillText(num, W / 2, 660);
+  g.fillStyle = SUB; g.font = '800 72px ' + CARD_FONT; g.fillText('km/h', W / 2, 760);
+  const level = levelOf(s, v), pro = proOf(s, v);
+  fit(level, '800', 56, 880, TEXT);
+  if (pro) fit(pro.long + '(' + pro.kmh + 'km/h)의 ' + pro.pct + '%', '600', 44, 950, SUB);
+  g.fillStyle = ACC; g.font = '800 54px ' + CARD_FONT; g.fillText('깰 수 있으면 깨 봐요', W / 2, 1120);
+  const d = new Date();
+  g.fillStyle = SUB; g.font = '600 36px ' + CARD_FONT; g.fillText(d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '.', W / 2, 1200);
+  return new Promise((res) => c.toBlob((b) => res(b), 'image/png'));
+}
 // ---------- 자랑하기 ----------
 function shareUrl() {
   const u = new URL(location.href);
@@ -792,6 +885,15 @@ async function share() {
   if (P.log) P.log('share', { sport: s.id });
   if (P.share) return P.share(text, url);
   if (navigator.share) {
+    // (12-01) 그림 카드를 보낼 수 있는 곳이면 카드와 글을 같이, 못 보내면 지금처럼 글만. 사용자가 공유 창을 닫으면(AbortError) 거기서 끝.
+    try {
+      const blob = await cardBlob(s, lastResult.v);
+      const file = blob && new File([blob], 'swing-' + s.id + '-' + lastResult.v + '.png', { type: 'image/png' });
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], text: text + '\n' + url });
+        return;
+      }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
     try { await navigator.share({ text, url }); } catch (e) {}
     return;
   }
@@ -938,6 +1040,7 @@ function openHeight() {
 function closeHeight() {
   store.set('heightAsked', true);
   $('hsheet').hidden = true;
+  $('height').classList.remove('nudge');
 }
 function saveHeight() {
   const v = Math.round(Number($('hinput').value));
@@ -1409,7 +1512,15 @@ function analyzeForm(all, sid, aspect) {
 
 // ---------- 시작 ----------
 readChallenge();
-$('go').onclick = () => (running ? stop() : start());
+// (12-01) 처음 시작을 누를 때 한 번 안전 안내를 보이고, 알겠어요를 누르면 그 자리에서 시작한다
+// (iOS의 동작 권한 요청도 이 누름 안에서 일어나야 해서, 시트를 닫고 곧바로 start를 부른다).
+$('go').onclick = () => {
+  if (running) return stop();
+  if (!store.get('safetyOk', false)) { $('ssheet').hidden = false; return; }
+  start();
+};
+$('sok').onclick = () => { store.set('safetyOk', true); $('ssheet').hidden = true; start(); };
+$('scancel').onclick = () => { $('ssheet').hidden = true; };
 $('share').onclick = share;
 if (DEV) { $('fake').hidden = false; $('raw').hidden = false; $('fake').onclick = () => fakeSwing(); }
 document.addEventListener('visibilitychange', () => {
@@ -1437,8 +1548,7 @@ $('hinput').onkeydown = (e) => { if (e.key === 'Enter') saveHeight(); };
 renderHeight();
 pickSport(sport);
 renderChallenge();
-// 처음 켰을 때 한 번 키를 묻는다. 건너뛰면 평균 키로 잰다.
-if (!store.get('heightAsked', false) && !store.get('height', null)) openHeight();
+// (12-01) 처음 켰을 때 키를 묻지 않는다: 첫 판은 평균 키로 바로 잰다. 첫 기록이 나오면 아래 키 링크를 노랗게 해서 알려 준다.
 </script>
 </body>
 </html>
