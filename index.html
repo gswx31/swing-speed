@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0e1013">
+<title>스윙 속도</title>
+<style>
+:root {
+  --bg: #0e1013; --card: #171a1f; --line: #262a31;
+  --text: #f2f3f5; --sub: #9aa1ab; --dim: #5d636c;
+  --accent: #ffcf33; --accent-ink: #1a1400; --glow: rgba(255, 207, 51, .15);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; }
+body { min-height: 100dvh; user-select: none; -webkit-user-select: none; }
+button { font: inherit; cursor: pointer; }
+main { max-width: 480px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; gap: 14px;
+  padding: calc(12px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom)); }
+header { display: flex; align-items: center; justify-content: space-between; }
+h1 { font-size: 18px; margin: 0; font-weight: 800; letter-spacing: -.02em; }
+#voice { background: none; border: 1px solid var(--line); color: var(--sub); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
+#sports { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+#sports::-webkit-scrollbar { display: none; }
+#sports button { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--text);
+  border-radius: 999px; padding: 9px 14px; font-size: 15px; font-weight: 600; }
+#sports button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+#board { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 22px 16px 18px; text-align: center; }
+#board.live { border-color: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 6px var(--glow); } }
+#label { color: var(--sub); font-size: 14px; font-weight: 600; }
+#speed { display: flex; justify-content: center; align-items: baseline; gap: 6px; margin: 6px 0 4px; }
+#num { font-size: clamp(72px, 26vw, 120px); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+.unit { font-size: 20px; color: var(--sub); font-weight: 700; }
+#comment { font-size: 18px; font-weight: 700; min-height: 1.4em; }
+#form { font-size: 14px; font-weight: 600; color: var(--accent); margin-top: 4px; min-height: 1.2em; }
+#compare { color: var(--sub); font-size: 14px; margin-top: 6px; min-height: 1.2em; }
+#raw { font: 12px ui-monospace, monospace; color: var(--dim); margin-top: 8px; }
+#challenge { background: rgba(255, 207, 51, .12); border: 1px solid rgba(255, 207, 51, .4); color: var(--accent);
+  border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 600; text-align: center; }
+#status { text-align: center; color: var(--accent); font-weight: 700; min-height: 1.3em; margin: 0; }
+#go { border: 0; border-radius: 16px; padding: 18px; font-size: 20px; font-weight: 800; background: var(--accent); color: var(--accent-ink); }
+#go.stop { background: var(--line); color: var(--text); }
+#tip { color: var(--sub); font-size: 14px; text-align: center; margin: 0; }
+#mine { display: flex; flex-direction: column; gap: 8px; }
+#mine .row { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; }
+#mine b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.pills { display: flex; gap: 6px; flex-wrap: wrap; min-height: 26px; }
+.pills span { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px;
+  font-size: 13px; color: var(--sub); font-variant-numeric: tabular-nums; }
+#share { border: 1px solid var(--line); background: transparent; color: var(--text); border-radius: 14px; padding: 14px; font-size: 16px; font-weight: 700; }
+#share:disabled { color: var(--dim); }
+#fake { border: 1px dashed var(--dim); background: transparent; color: var(--sub); border-radius: 12px; padding: 10px; }
+.small { color: var(--dim); font-size: 12px; text-align: center; margin: auto 0 0; }
+#toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  background: #000c; color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+#toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>스윙 속도</h1>
+    <button id="voice">목소리 켬</button>
+  </header>
+  <nav id="sports"></nav>
+  <div id="challenge" hidden></div>
+  <section id="board">
+    <div id="label"></div>
+    <div id="speed"><span id="num">0</span><span class="unit">km/h</span></div>
+    <div id="comment"></div>
+    <div id="form"></div>
+    <div id="compare"></div>
+    <div id="raw" hidden></div>
+  </section>
+  <p id="status"></p>
+  <button id="go">시작</button>
+  <p id="tip"></p>
+  <section id="mine">
+    <div class="row"><span>내 최고</span><b id="best">-</b></div>
+    <div class="pills" id="recent"></div>
+  </section>
+  <button id="share" disabled>친구한테 자랑하기</button>
+  <button id="fake" hidden>가상 스윙</button>
+  <p class="small">폰을 놓치면 폰값은 본인 부담이에요</p>
+</main>
+<div id="toast"></div>
+<script>
+'use strict';
+// 플레이·토스 껍데기가 share 같은 기능을 덮어쓸 수 있게 둔다.
+const P = window.SWING_PLATFORM || {};
+const DEV = new URLSearchParams(location.search).has('dev');
+
+// k: 센서 최고값(°/s 또는 m/s²)에 곱해 km/h로 바꾸는 배율. 정확도보다 재미로 맞춘 값이다.
+// plane: 휘두르는 면. 회전축과 중력이 이루는 |cos| 범위다. 1에 가까우면 옆으로 눕혀 휘두르고, 0에 가까우면 위에서 아래로 휘두른다.
+// w: 자세 점수에서 면, 휘두른 각도, 준비 동작이 차지하는 몫.
+const SPORTS = [
+  { id: 'bat', name: '야구 배트', label: '배트 스피드', use: 'rot', k: 0.075,
+    plane: [0.65, 1], w: [0.45, 0.35, 0.2], planeHint: '옆으로 눕혀서 휘둘러 보세요',
+    ref: [116, 'MLB 평균 배트 스피드'], tip: '두 손으로 배트 잡듯 폰을 쥐고 풀스윙',
+    tiers: [[45, '번트 대신 거죠?'], [75, '동네 야구 9번 타자'], [100, '사회인 야구 중심 타선 노려 볼 만해요'],
+      [125, '메이저리그 평균이랑 비슷해요'], [Infinity, '이 정도면 홈런 타자예요']] },
+  { id: 'pitch', name: '투구', label: '구속', use: 'rot', k: 0.068, cue: '던져 보세요',
+    plane: [0, 0.55], w: [0.3, 0.45, 0.25], planeHint: '위에서 앞으로 내리꽂듯 던져 보세요',
+    ref: [151, 'MLB 평균 직구'], tip: '공 대신 폰을 쥐고 던지는 동작만 해요. 놓으면 안 돼요',
+    tiers: [[70, '캐치볼 하는 줄 알았어요'], [100, '동네 야구 에이스'], [130, '고교 야구 투수쯤 돼요'],
+      [155, '메이저리그 평균 직구급이에요'], [Infinity, '강속구 투수네요. 어깨 괜찮아요?']] },
+  { id: 'golf', name: '골프', label: '헤드 스피드', use: 'rot', k: 0.1, quiet: 450,
+    plane: [0.3, 0.8], w: [0.35, 0.4, 0.25], planeHint: '비스듬히 돌려 보세요',
+    ref: [150, '아마추어 남자 평균'], tip: '두 손으로 그립 잡듯 폰을 쥐고 드라이버 스윙',
+    tiers: [[70, '퍼터 치신 거죠?'], [110, '이제 막 연습장 등록한 느낌'], [140, '아마추어 평균까지 조금 남았어요'],
+      [170, '아마추어 평균은 넘었어요'], [Infinity, '투어 프로급이에요']] },
+  { id: 'tennis', name: '테니스 서브', label: '서브 속도', use: 'rot', k: 0.11, cue: '내리쳐 보세요',
+    plane: [0, 0.6], w: [0.25, 0.5, 0.25], planeHint: '머리 위에서 내리쳐 보세요',
+    ref: [253, '존 이스너 공식 최고 서브'], tip: '한 손으로 라켓 잡듯 쥐고 위에서 내리쳐요',
+    tiers: [[80, '네트만 넘어가도 다행이에요'], [130, '동네 테니스장 서브'], [170, '동호회에서 서브 좀 넣는 편'],
+      [210, '대회 나가도 되겠어요'], [Infinity, '프로 강서버급이에요']] },
+  { id: 'badminton', name: '배드민턴 스매시', label: '스매시 속도', use: 'rot', k: 0.15, cue: '내리쳐 보세요',
+    plane: [0, 0.6], w: [0.2, 0.55, 0.25], planeHint: '머리 위에서 내리쳐 보세요',
+    ref: [565, '세계 기록'], tip: '한 손으로 라켓 잡듯 쥐고 손목까지 써서 내리쳐요',
+    tiers: [[100, '셔틀콕이 네트를 못 넘겠는데요'], [180, '공원 배드민턴'], [260, '동호회에서 스매시 좀 친다는 소리 들어요'],
+      [350, '동호회 A조 스매시'], [Infinity, '선수 출신이세요?']] },
+  { id: 'punch', name: '펀치', label: '주먹 속도', use: 'acc', k: 0.55, cue: '질러 보세요',
+    ref: [35, '프로 복서 주먹 약'], tip: '폰을 꽉 쥐고 앞으로 곧게 질러요',
+    tiers: [[12, '쓰다듬은 거죠?'], [20, '장난 펀치'], [28, '맞으면 꽤 아프겠어요'],
+      [38, '운동 좀 하셨죠?'], [Infinity, '프로 복서 주먹이에요']] },
+];
+
+// start: 이 값을 넘으면 스윙 시작, end: 꼭대기 뒤 이 값 아래로 quiet ms 머물면 끝, min: 이보다 약하면 안 셈,
+// satFloor: 이 값 넘게 같은 숫자가 이어지면 센서가 막힌 것으로 보고 꼭대기를 짐작한다.
+const CFG = {
+  rot: { start: 250, end: 120, quiet: 250, min: 400, satFloor: 1000, unit: '°/s' },
+  acc: { start: 12, end: 4, quiet: 150, min: 18, satFloor: 50, unit: 'm/s²' },
+};
+
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('swing.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('swing.' + k, JSON.stringify(v)); } catch (e) {} },
+};
+
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const len = (a) => Math.hypot(a[0], a[1], a[2]);
+const unit = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+
+let sport = SPORTS.find((s) => s.id === store.get('sport', 'bat')) || SPORTS[0];
+let voiceOn = store.get('voice', true);
+let running = false;
+let phase = 'off'; // off, wait, armed, swing, cool
+let swing = null;
+let ring = [];
+let gravity = null;
+let sensorSeen = false;
+let lastResult = null;
+let challenge = null;
+let wakeLock = null;
+let fakeKind = '';
+let rate = { n: 0, t: 0, hz: 0 };
+
+// ---------- 소리 ----------
+let ac = null;
+function unlockAudio() {
+  try {
+    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+  } catch (e) {}
+  try {
+    const u = new SpeechSynthesisUtterance(' ');
+    u.volume = 0;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+function beep(freq, dur, type, vol) {
+  if (!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.type = type || 'sine';
+  o.frequency.value = freq;
+  g.gain.setValueAtTime(vol || 0.2, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(ac.destination);
+  o.start(t);
+  o.stop(t + dur);
+}
+function crack() {
+  if (!ac) return;
+  const n = Math.floor(ac.sampleRate * 0.08), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+  const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  src.buffer = buf;
+  f.type = 'bandpass';
+  f.frequency.value = 2200;
+  g.gain.value = 0.9;
+  src.connect(f).connect(g).connect(ac.destination);
+  src.start();
+}
+function speak(text) {
+  if (!voiceOn) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ko-KR';
+    u.rate = 1.1;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+// ---------- 화면 ----------
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast.h);
+  toast.h = setTimeout(() => t.classList.remove('show'), 1800);
+}
+function status(msg) { $('status').textContent = msg; }
+
+function renderSports() {
+  $('sports').innerHTML = '';
+  for (const s of SPORTS) {
+    const b = document.createElement('button');
+    b.textContent = s.name;
+    b.className = s === sport ? 'on' : '';
+    b.onclick = () => pickSport(s);
+    $('sports').appendChild(b);
+  }
+}
+function renderMine() {
+  const best = store.get('best.' + sport.id, null);
+  $('best').textContent = best == null ? '-' : best + 'km/h';
+  const recent = store.get('recent.' + sport.id, []);
+  $('recent').innerHTML = recent.map((v) => '<span>' + (Number(v) | 0) + '</span>').join('');
+}
+function renderChallenge() {
+  const el = $('challenge');
+  if (!challenge) { el.hidden = true; return; }
+  const s = SPORTS.find((x) => x.id === challenge.id);
+  el.hidden = false;
+  el.textContent = challenge.beaten
+    ? '친구 기록 ' + challenge.v + 'km/h 깼어요'
+    : '친구 기록: ' + s.name + ' 시속 ' + challenge.v + 'km. 깨 보세요';
+}
+function pickSport(s) {
+  sport = s;
+  store.set('sport', s.id);
+  swing = null;
+  ring = [];
+  if (phase === 'swing') phase = 'armed';
+  lastResult = null;
+  $('label').textContent = s.label;
+  $('num').textContent = '0';
+  for (const id of ['comment', 'form', 'compare', 'raw']) $(id).textContent = '';
+  $('tip').textContent = s.tip;
+  $('share').disabled = true;
+  if (running && phase === 'armed') status(s.cue || '휘둘러 보세요');
+  renderSports();
+  renderMine();
+}
+
+let animH = 0;
+function countUp(v) {
+  cancelAnimationFrame(animH);
+  const t0 = performance.now(), dur = 450;
+  const step = (now) => {
+    const p = Math.min(1, (now - t0) / dur);
+    $('num').textContent = Math.round(v * (1 - Math.pow(1 - p, 3)));
+    if (p < 1) animH = requestAnimationFrame(step);
+  };
+  animH = requestAnimationFrame(step);
+}
+
+// ---------- 측정 ----------
+function onMotion(e) {
+  const t = e.timeStamp || performance.now();
+  const r = e.rotationRate, a = e.acceleration, g = e.accelerationIncludingGravity;
+  // 스펙상 beta는 x축, gamma는 y축, alpha는 z축 둘레의 회전이다.
+  const w = r && r.alpha != null ? [r.beta, r.gamma, r.alpha] : null;
+  const lin = a && a.x != null ? [a.x, a.y, a.z] : null;
+  const gv = g && g.x != null ? [g.x, g.y, g.z] : null;
+  if (sport.use === 'rot' ? !w : !(lin || gv)) return;
+  sensorSeen = true;
+  rate.n++;
+  if (t - rate.t > 1000) { rate.hz = Math.round(rate.n * 1000 / (t - rate.t)); rate.n = 0; rate.t = t; }
+  feed(t, w, lin, gv);
+}
+
+function feed(t, w, lin, gv) {
+  const c = CFG[sport.use];
+  const ch = sport.use === 'rot' ? w : lin || [Math.max(0, len(gv) - 9.81), 0, 0];
+  const p = { t, w, x: ch[0], y: ch[1], z: ch[2], m: len(ch) };
+  if (phase === 'armed') {
+    // 가만히 들고 있을 때의 중력 방향을 기억해 두었다가 휘두르는 면을 잰다.
+    if (gv && p.m < c.start) gravity = gravity ? gravity.map((v, i) => v * 0.8 + gv[i] * 0.2) : gv.slice();
+    ring.push(p);
+    if (ring.length > 60) ring.shift();
+    if (p.m < c.start) return;
+    phase = 'swing';
+    swing = { t0: t, pre: ring.slice(0, -3), s: ring.slice(-3), g: gravity, quietSince: 0 };
+    ring = [];
+    return;
+  }
+  if (phase !== 'swing') return;
+  const s = swing.s;
+  s.push(p);
+  const peak = s.reduce((a, q) => Math.max(a, q.m), 0);
+  if (p.m < c.end && peak > p.m) {
+    if (!swing.quietSince) swing.quietSince = t;
+    if (t - swing.quietSince >= (sport.quiet || c.quiet)) finish();
+  } else {
+    swing.quietSince = 0;
+  }
+  if (phase === 'swing' && t - swing.t0 > 1800) finish();
+}
+
+// 센서가 최대치에서 막히면 같은 값이 여러 번 찍힌다. 막히기 전 오르막과 막힌 뒤 내리막 기울기로
+// 삼각형을 그려 실제 꼭대기를 짐작한다. 꼭대기 = 막힌 값 + 막힌 시간 / (1/오르막 + 1/내리막)
+function axisExtra(s, ax, floor) {
+  let i = 0;
+  s.forEach((p, k) => { if (Math.abs(p[ax]) > Math.abs(s[i][ax])) i = k; });
+  const top = Math.abs(s[i][ax]);
+  if (top < floor) return null;
+  let a = i, b = i;
+  while (a > 0 && Math.abs(s[a - 1][ax]) >= top * 0.995) a--;
+  while (b < s.length - 1 && Math.abs(s[b + 1][ax]) >= top * 0.995) b++;
+  if (b === a || a === 0 || b === s.length - 1) return null;
+  const up = (top - Math.abs(s[a - 1][ax])) / (s[a].t - s[a - 1].t);
+  const down = (top - Math.abs(s[b + 1][ax])) / (s[b + 1].t - s[b].t);
+  if (!(up > 0 && down > 0)) return null;
+  const extra = (s[b].t - s[a].t) / (1 / up + 1 / down);
+  return { top, peak: top + Math.min(extra, top * 0.8) };
+}
+function estimatePeak(s, floor) {
+  let mi = 0;
+  s.forEach((p, i) => { if (p.m > s[mi].m) mi = i; });
+  let m2 = s[mi].m * s[mi].m, sat = false;
+  for (const ax of ['x', 'y', 'z']) {
+    const ext = axisExtra(s, ax, floor);
+    if (ext) { m2 += ext.peak * ext.peak - ext.top * ext.top; sat = true; }
+  }
+  return { peak: Math.sqrt(m2), raw: s[mi].m, sat };
+}
+
+// ---------- 자세 ----------
+// 쿼터니언 [w, x, y, z]. 폰이 휘두르는 동안 돌아가므로 회전 속도를 쌓아 시작 자세 기준으로 옮겨 본다.
+function qmul(a, b) {
+  return [a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
+    a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+    a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
+    a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0]];
+}
+function qrot(q, v) {
+  const r = qmul(qmul(q, [0, v[0], v[1], v[2]]), [q[0], -q[1], -q[2], -q[3]]);
+  return [r[1], r[2], r[3]];
+}
+function qstep(q, wDeg, dt) {
+  const wr = wDeg.map((d) => d * Math.PI / 180), ang = len(wr) * dt;
+  if (ang < 1e-9) return q;
+  const ax = unit(wr), h = ang / 2, s = Math.sin(h);
+  return qmul(q, [Math.cos(h), ax[0] * s, ax[1] * s, ax[2] * s]);
+}
+const gap = (all, i) => (i > 0 ? Math.min(0.05, (all[i].t - all[i - 1].t) / 1000) : 0.016);
+
+// 휘두르는 면, 휘두른 각도, 반대로 뺐다가 휘두르는 준비 동작 셋을 본다.
+function formRot(sw) {
+  const all = sw.pre.concat(sw.s);
+  const k0 = sw.pre.length;
+  let q = [1, 0, 0, 0], qk = q;
+  const v = [];
+  for (let i = 0; i < all.length; i++) {
+    if (i > 0) q = qstep(q, all[i - 1].w, gap(all, i));
+    if (i === k0) qk = q;
+    v.push(qrot(q, all[i].w));
+  }
+  let P = k0;
+  for (let i = k0; i < v.length; i++) if (len(v[i]) > len(v[P])) P = i;
+  const u = unit(v[P]);
+  let a = P, b = P;
+  while (a > 0 && dot(v[a - 1], u) > 0 && len(v[a - 1]) > 100) a--;
+  while (b < v.length - 1 && dot(v[b + 1], u) > 0 && len(v[b + 1]) > 100) b++;
+  let arc = 0, axis = [0, 0, 0];
+  for (let i = a; i <= b; i++) {
+    arc += len(v[i]) * gap(all, i);
+    axis = axis.map((x, j) => x + v[i][j]);
+  }
+  let windup = 0;
+  for (let i = 0; i < a; i++) windup = Math.max(windup, -dot(v[i], u));
+  let planeC = null, planeScore = 0.7;
+  if (sw.g) {
+    planeC = Math.abs(dot(unit(axis), unit(qrot(qk, sw.g))));
+    const [lo, hi] = sport.plane;
+    planeScore = clamp01(1 - (planeC < lo ? lo - planeC : planeC > hi ? planeC - hi : 0) / 0.3);
+  }
+  const arcScore = clamp01((arc - 70) / 110);
+  const windScore = clamp01((windup - 30) / 90);
+  const [wp, wa, ww] = sport.w;
+  const score = wp * planeScore + wa * arcScore + ww * windScore;
+  const worst = [[wp * (1 - planeScore), sport.planeHint], [wa * (1 - arcScore), '팔을 더 크게 돌려 보세요'],
+    [ww * (1 - windScore), '뒤로 뺐다가 휘둘러 보세요']].sort((x, y) => y[0] - x[0])[0];
+  return { score, hint: score >= 0.85 ? '자세 좋아요' : worst[1],
+    dev: '면 ' + (planeC == null ? '-' : planeC.toFixed(2)) + ', 각도 ' + Math.round(arc) + '°, 준비 ' + Math.round(windup) + '°/s' };
+}
+
+// 펀치는 한 방향으로 곧게 나갔는지와 손목이 덜 돌았는지를 본다.
+function formAcc(sw) {
+  const s = sw.s;
+  let P = 0;
+  s.forEach((p, i) => { if (p.m > s[P].m) P = i; });
+  const u = unit([s[P].x, s[P].y, s[P].z]);
+  let along = 0, total = 0, spin = 0, n = 0;
+  for (const p of s) {
+    const d = p.x * u[0] + p.y * u[1] + p.z * u[2];
+    along += d * d;
+    total += p.m * p.m;
+    if (p.w) { spin += len(p.w); n++; }
+  }
+  const straight = total ? along / total : 1;
+  spin = n ? spin / n : 0;
+  const sScore = clamp01((straight - 0.4) / 0.4), rScore = clamp01((900 - spin) / 500);
+  const score = 0.5 * sScore + 0.5 * rScore;
+  return { score,
+    hint: score >= 0.85 ? '자세 좋아요' : rScore < sScore ? '손목을 돌리지 말고 곧게 질러 보세요' : '한 방향으로 곧게 질러 보세요',
+    dev: '곧음 ' + straight.toFixed(2) + ', 회전 ' + Math.round(spin) + '°/s' };
+}
+
+function finish() {
+  phase = 'cool';
+  const c = CFG[sport.use], sw = swing;
+  swing = null;
+  const est = estimatePeak(sw.s, c.satFloor);
+  if (est.peak < c.min) {
+    status('조금 더 세게 휘둘러 보세요');
+    rearm(300);
+    return;
+  }
+  const form = sport.use === 'rot' ? formRot(sw) : formAcc(sw);
+  // 자세가 0점이면 0.3배, 100점이면 1.15배. 손목만 까딱하면 크게 깎인다.
+  showResult(Math.round(est.peak * sport.k * (0.3 + 0.85 * form.score)), est, form);
+  rearm(1300);
+}
+
+function rearm(ms) {
+  setTimeout(() => {
+    if (!running || phase !== 'cool') return;
+    phase = 'armed';
+    ring = [];
+    status(sport.cue || '휘둘러 보세요');
+    beep(880, 0.06);
+  }, ms);
+}
+
+function showResult(v, est, form) {
+  const s = sport;
+  lastResult = { id: s.id, v };
+  countUp(v);
+  $('comment').textContent = s.tiers.find((t) => v < t[0])[1];
+  $('form').textContent = '자세 ' + Math.round(form.score * 100) + '점. ' + form.hint;
+  $('compare').textContent = s.ref[1] + ' ' + s.ref[0] + 'km/h의 ' + Math.round(v / s.ref[0] * 100) + '%';
+  if (DEV) {
+    $('raw').textContent = (fakeKind ? '[' + fakeKind + '] ' : '') + '최고 ' + Math.round(est.raw) + '→' + Math.round(est.peak)
+      + CFG[s.use].unit + (est.sat ? '(막힘 보정)' : '') + ', ' + form.dev + ', ' + rate.hz + 'Hz';
+  }
+  const best = store.get('best.' + s.id, null);
+  const isBest = best == null || v > best;
+  if (isBest) store.set('best.' + s.id, v);
+  const recent = [v].concat(store.get('recent.' + s.id, [])).slice(0, 8);
+  store.set('recent.' + s.id, recent);
+  renderMine();
+  $('share').disabled = false;
+
+  let said = '시속 ' + v + '킬로';
+  if (challenge && !challenge.beaten && challenge.id === s.id && v > challenge.v) {
+    challenge.beaten = true;
+    renderChallenge();
+    said += ', 친구 기록 깼어요';
+  } else if (isBest && best != null) {
+    said += ', 최고 기록';
+  }
+  status(isBest && best != null ? '최고 기록이에요' : '');
+  crack();
+  setTimeout(() => beep(isBest ? 1320 : 990, 0.25, 'triangle', 0.15), 90);
+  try { navigator.vibrate && navigator.vibrate(isBest ? [60, 40, 60] : 60); } catch (e) {}
+  speak(said);
+}
+
+// ---------- 시작과 멈춤 ----------
+async function start() {
+  unlockAudio();
+  const DM = window.DeviceMotionEvent;
+  if (DM && typeof DM.requestPermission === 'function') {
+    try {
+      if ((await DM.requestPermission()) !== 'granted') { status('설정에서 동작 접근을 허용해 주세요'); return; }
+    } catch (e) { status('동작 접근을 허용해야 잴 수 있어요'); return; }
+  }
+  window.addEventListener('devicemotion', onMotion);
+  running = true;
+  phase = 'wait';
+  sensorSeen = false;
+  $('go').textContent = '멈추기';
+  $('go').classList.add('stop');
+  $('board').classList.add('live');
+  status('잠깐만요');
+  try { if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+  // 버튼 누른 손떨림이 스윙으로 잡히지 않게 조금 기다렸다가 받는다.
+  setTimeout(() => {
+    if (!running) return;
+    if (!sensorSeen && !DEV) { stop(); status('움직임 센서를 못 읽었어요. 폰에서 열어 주세요'); return; }
+    phase = 'armed';
+    ring = [];
+    status(sport.cue || '휘둘러 보세요');
+    beep(880, 0.06);
+  }, 800);
+}
+function stop() {
+  window.removeEventListener('devicemotion', onMotion);
+  running = false;
+  phase = 'off';
+  swing = null;
+  $('go').textContent = '시작';
+  $('go').classList.remove('stop');
+  $('board').classList.remove('live');
+  status('');
+  try { wakeLock && wakeLock.release(); } catch (e) {}
+  wakeLock = null;
+}
+
+// ---------- 자랑하기 ----------
+function shareUrl() {
+  const u = new URL(location.href);
+  u.search = '';
+  u.hash = '';
+  u.searchParams.set('c', lastResult.id + '.' + lastResult.v);
+  return u.toString();
+}
+async function share() {
+  if (!lastResult) return;
+  const s = SPORTS.find((x) => x.id === lastResult.id);
+  const text = s.name + ' 시속 ' + lastResult.v + 'km 나왔어요. 깰 수 있으면 깨 봐요';
+  const url = shareUrl();
+  if (P.share) return P.share(text, url);
+  if (navigator.share) {
+    try { await navigator.share({ text, url }); } catch (e) {}
+    return;
+  }
+  try { await navigator.clipboard.writeText(text + '\n' + url); toast('복사했어요. 친구한테 붙여 넣으세요'); }
+  catch (e) { toast('복사가 안 돼요'); }
+}
+
+function readChallenge() {
+  const c = new URLSearchParams(location.search).get('c');
+  if (!c) return;
+  const [id, v] = c.split('.');
+  const s = SPORTS.find((x) => x.id === id);
+  const n = parseInt(v, 10);
+  if (!s || !(n > 0 && n < 2000)) return;
+  challenge = { id, v: n, beaten: false };
+  sport = s;
+}
+
+// ---------- 가상 스윙 (?dev, 센서 없는 PC에서 시험) ----------
+// flick이면 손목만 까딱한 흉내, 아니면 준비 동작부터 크게 휘두르는 흉내. 폰은 세워 든 것으로 본다(중력이 y축).
+function fakeSwing(flick) {
+  if (!running) { toast('먼저 시작을 눌러요'); return; }
+  if (flick == null) flick = Math.random() < 0.4;
+  fakeKind = flick ? '가상: 손목만' : '가상: 제대로';
+  const g = [0, 9.81, 0], t0 = performance.now();
+  const clip = (a, cap) => a.map((x) => Math.max(-cap, Math.min(cap, x)));
+  const rnd = unit([Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5]);
+  if (sport.use === 'rot') {
+    const ax = flick ? rnd : sport.id === 'bat' ? [0, 1, 0] : sport.id === 'golf' ? unit([0.8, 0.6, 0]) : [1, 0, 0];
+    const amp = 900 + Math.random() * 1800, width = flick ? 25 : 80;
+    for (let i = 0; i < 90; i++) {
+      setTimeout(() => {
+        const tt = i * 16.7;
+        let s = amp * Math.exp(-Math.pow((tt - 400) / width, 2));
+        if (!flick) s -= 220 * Math.exp(-Math.pow((tt - 150) / 80, 2));
+        rate.hz = 60;
+        feed(t0 + tt, clip(ax.map((c) => c * s), 2000), null, g);
+      }, i * 16.7);
+    }
+  } else {
+    const amp = 40 + Math.random() * 60;
+    for (let i = 0; i < 40; i++) {
+      setTimeout(() => {
+        const tt = i * 16.7;
+        const s = amp * (Math.exp(-Math.pow((tt - 250) / 45, 2)) - 0.7 * Math.exp(-Math.pow((tt - 350) / 45, 2)));
+        const dir = flick ? unit([Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5]) : [0, 0, 1];
+        rate.hz = 60;
+        feed(t0 + tt, flick ? [900, 700, 400] : [80, 40, 30], clip(dir.map((c) => c * s), 78.4), g);
+      }, i * 16.7);
+    }
+  }
+}
+
+// ---------- 시작 ----------
+readChallenge();
+$('go').onclick = () => (running ? stop() : start());
+$('share').onclick = share;
+$('voice').textContent = voiceOn ? '목소리 켬' : '목소리 끔';
+$('voice').onclick = () => {
+  voiceOn = !voiceOn;
+  store.set('voice', voiceOn);
+  $('voice').textContent = voiceOn ? '목소리 켬' : '목소리 끔';
+};
+if (DEV) { $('fake').hidden = false; $('raw').hidden = false; $('fake').onclick = () => fakeSwing(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden && running) stop(); });
+pickSport(sport);
+renderChallenge();
+</script>
+</body>
+</html>
