@@ -224,6 +224,8 @@ function renderSports() {
     b.className = s === sport ? 'on' : '';
     b.onclick = () => pickSport(s);
     $('sports').appendChild(b);
+    // 친구 링크로 오른쪽 끝 종목이 열려도 고른 버튼이 보이게
+    if (s === sport) requestAnimationFrame(() => b.scrollIntoView({ block: 'nearest', inline: 'center' }));
   }
 }
 function renderMine() {
